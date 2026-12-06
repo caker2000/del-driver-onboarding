@@ -39,7 +39,7 @@ th,td{padding:7px 4px;border-bottom:1px solid var(--b);text-align:right}th:first
 
 <section class="step on" id="s1">
  <h2 id="t_h1"></h2><p class="sub" id="t_s1"></p>
- <label for="ph" id="t_phl"></label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="(910) 555-0123">
+ <label for="ph" id="t_phl"></label><input id="ph" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com">
  <div class="err" id="e1" role="alert"></div>
  <button class="btn" id="b1"></button>
 </section>
@@ -66,21 +66,21 @@ th,td{padding:7px 4px;border-bottom:1px solid var(--b);text-align:right}th:first
 <script>
 var T={
 en:{pv:"PREVIEW – fake sample data only. No code is sent and nothing is looked up.",title:"Check Your Pay",tag:"Weekly deliveries & payment lookup",
-h1:"Find my week",s1:"Enter the phone number you gave DEL. We will text you a 6-digit code. You will only see your own numbers.",phl:"Mobile phone",send:"Send code",
-bad:"Enter a 10-digit US phone number.",h2:"Enter your code",s2:"We sent a 6-digit code to your phone. It expires in 10 minutes.",cb:"PREVIEW: no text was sent. Use this sample code:",cdl:"6-digit code",verify:"Verify and view",resend:"Use a different number",
-wrong:"That code is not correct. Try again (3 tries left).",who:"Sample Driver (FAKE) · ***-***-0123",wk:"Last week · Mon Nov 30 – Sun Dec 6 (sample)",tot:"packages delivered",days:"Days worked",rate:"Average per day",
+h1:"Find my week",s1:"Enter the email you gave DEL. We will email you a 6-digit code. You will only see your own numbers.",phl:"Email",send:"Send code",
+bad:"Enter a valid email address.",h2:"Enter your code",s2:"We sent a 6-digit code to your email. Check spam too. It expires in 10 minutes.",cb:"PREVIEW: no email was sent. Use this sample code:",cdl:"6-digit code",verify:"Verify and view",resend:"Use a different email",
+wrong:"That code is not correct. Try again (3 tries left).",who:"Sample Driver (FAKE) · s***@example.com",wk:"Last week · Mon Nov 30 – Sun Dec 6 (sample)",tot:"packages delivered",days:"Days worked",rate:"Average per day",
 th:["Day","Packages","Delivered","Failed"],ph3:"Payment",pp:"Amount and pay date will show here once DEL confirms the pay column. PREVIEW: sample amounts are not shown, and no rate is assumed.",
 note:"Counts come from SpeedX route data read at about 10 PM each night, so a late-night count can change. If something looks wrong, message DEL support on WhatsApp.",out:"Sign out",d:["Mon","Tue","Wed","Thu","Fri","Sat"]},
 es:{pv:"VISTA PREVIA – solo datos de ejemplo. No se envía ningún código ni se busca nada.",title:"Revise su pago",tag:"Consulta de entregas semanales y pago",
-h1:"Buscar mi semana",s1:"Escriba el número de teléfono que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",phl:"Teléfono móvil",send:"Enviar código",
-bad:"Escriba un número de EE. UU. de 10 dígitos.",h2:"Escriba su código",s2:"Enviamos un código de 6 dígitos a su teléfono. Vence en 10 minutos.",cb:"VISTA PREVIA: no se envió ningún mensaje. Use este código de ejemplo:",cdl:"Código de 6 dígitos",verify:"Verificar y ver",resend:"Usar otro número",
-wrong:"El código no es correcto. Intente de nuevo (le quedan 3 intentos).",who:"Conductor de ejemplo (FALSO) · ***-***-0123",wk:"Semana pasada · lun 30 nov – dom 6 dic (ejemplo)",tot:"paquetes entregados",days:"Días trabajados",rate:"Promedio por día",
+h1:"Buscar mi semana",s1:"Escriba el correo electrónico que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",phl:"Correo electrónico",send:"Enviar código",
+bad:"Escriba un correo electrónico válido.",h2:"Escriba su código",s2:"Enviamos un código de 6 dígitos a su correo. Revise también el spam. Vence en 10 minutos.",cb:"VISTA PREVIA: no se envió ningún correo. Use este código de ejemplo:",cdl:"Código de 6 dígitos",verify:"Verificar y ver",resend:"Usar otro correo",
+wrong:"El código no es correcto. Intente de nuevo (le quedan 3 intentos).",who:"Conductor de ejemplo (FALSO) · s***@example.com",wk:"Semana pasada · lun 30 nov – dom 6 dic (ejemplo)",tot:"paquetes entregados",days:"Días trabajados",rate:"Promedio por día",
 th:["Día","Paquetes","Entregados","Fallidos"],ph3:"Pago",pp:"El monto y la fecha de pago aparecerán aquí cuando DEL confirme la columna de pago. VISTA PREVIA: no se muestran montos de ejemplo y no se supone ninguna tarifa.",
 note:"Los números vienen de los datos de ruta de SpeedX, leídos cerca de las 10 p. m. cada noche, así que pueden cambiar. Si algo no cuadra, escriba al soporte de DEL por WhatsApp.",out:"Cerrar sesión",d:["Lun","Mar","Mié","Jue","Vie","Sáb"]},
 zh:{pv:"预览版 – 只用示例数据。不会发送验证码，也不会查询任何真实数据。",title:"查询我的收入",tag:"每周派送量与付款查询",
-h1:"查看我的一周",s1:"请输入你在 DEL 登记的手机号。我们会发一条 6 位验证码到你手机，你只能看到自己的数据。",phl:"手机号",send:"发送验证码",
-bad:"请输入 10 位美国手机号。",h2:"输入验证码",s2:"我们已向你的手机发送 6 位验证码，10 分钟内有效。",cb:"预览：实际没有发短信。请使用这个示例验证码：",cdl:"6 位验证码",verify:"验证并查看",resend:"换一个手机号",
-wrong:"验证码不对，请再试一次（还剩 3 次）。",who:"示例司机（虚构）· ***-***-0123",wk:"上周 · 11月30日 – 12月6日（示例）",tot:"件已送达",days:"出车天数",rate:"平均每天",
+h1:"查看我的一周",s1:"请输入你在 DEL 登记的邮箱。我们会发一封带 6 位验证码的邮件到你邮箱，你只能看到自己的数据。",phl:"邮箱",send:"发送验证码",
+bad:"请输入有效的邮箱地址。",h2:"输入验证码",s2:"我们已向你的邮箱发送 6 位验证码，10 分钟内有效，也请看一下垃圾邮件。",cb:"预览：实际没有发邮件。请使用这个示例验证码：",cdl:"6 位验证码",verify:"验证并查看",resend:"换一个邮箱",
+wrong:"验证码不对，请再试一次（还剩 3 次）。",who:"示例司机（虚构）· s***@example.com",wk:"上周 · 11月30日 – 12月6日（示例）",tot:"件已送达",days:"出车天数",rate:"平均每天",
 th:["日期","总件数","已送达","失败"],ph3:"付款",pp:"等 DEL 确认付款数据后，这里会显示金额和发放日期。预览版不显示示例金额，也没有假设任何单价。",
 note:"数据来自 SpeedX 路线数据，每晚约 10 点读取，所以晚上的数字可能还会变。如有疑问，请在 WhatsApp 联系 DEL 客服。",out:"退出",d:["周一","周二","周三","周四","周五","周六"]}};
 var S=[[88,88,0],[102,99,3],[0,0,0],[95,91,4],[110,108,2],[76,76,0]];
@@ -97,7 +97,7 @@ function render(){var t=T[lang];document.documentElement.lang=lang==='zh'?'zh-CN
  $('t_ph3').textContent=t.ph3;$('t_pp').textContent=t.pp;$('t_note').textContent=t.note;$('b3').textContent=t.out;
  document.querySelectorAll('.lbtn').forEach(function(b){b.classList.toggle('on',b.dataset.l===lang)})}
 document.querySelectorAll('.lbtn').forEach(function(b){b.onclick=function(){lang=b.dataset.l;localStorage.setItem('del-pay-lang',lang);render()}});
-$('b1').onclick=function(){var d=$('ph').value.replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);if(d.length!==10){$('e1').textContent=T[lang].bad;return}$('e1').textContent='';tries=0;show(2)};
+$('b1').onclick=function(){var d=$('ph').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)){$('e1').textContent=T[lang].bad;return}$('e1').textContent='';tries=0;show(2)};
 $('b2').onclick=function(){if($('cd').value.trim()==='123456'){show(3)}else{tries++;$('e2').textContent=T[lang].wrong}};
 $('b2b').onclick=function(){$('cd').value='';$('e2').textContent='';show(1)};
 $('b3').onclick=function(){$('ph').value='';$('cd').value='';$('e2').textContent='';show(1)};
