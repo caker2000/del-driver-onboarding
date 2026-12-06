@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>PREVIEW – DEL Driver Pay Check</title>
+<style>
+:root{--p:#d9480f;--d:#1f2937;--b:#e5e7eb;--bg:#f8fafc;--g:#6b7280}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"PingFang SC","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--d)}
+.pv{background:#fff3bf;color:#7a4b00;font-size:.8rem;padding:8px 12px;text-align:center;border-bottom:1px solid #f1d27a}
+header{background:#fff;padding:20px 16px 16px;text-align:center;border-bottom:1px solid var(--b)}
+header img{height:34px}header h1{margin:8px 0 0;font-size:1.3rem}header p{margin:4px 0 0;color:var(--g);font-size:.9rem}
+header .accent{height:3px;width:64px;margin:12px auto 0;background:linear-gradient(90deg,#d9480f,#f59f00);border-radius:2px}
+.wrap{max-width:520px;margin:16px auto 40px;background:#fff;border-radius:14px;box-shadow:0 8px 24px #0001;padding:18px}
+.langsel{display:flex;gap:6px;justify-content:flex-end;margin:0 0 12px}
+.lbtn{border:1px solid var(--b);background:#fff;border-radius:999px;padding:5px 12px;font-size:.85rem;cursor:pointer}
+.lbtn.on{background:var(--p);border-color:var(--p);color:#fff}
+.step{display:none}.step.on{display:block}h2{font-size:1.1rem;margin:0 0 6px}
+.sub{color:var(--g);font-size:.9rem;margin:0 0 14px;line-height:1.45}
+label{font-size:.85rem;font-weight:600;display:block;margin-bottom:4px}
+input{width:100%;padding:12px;border:1px solid var(--b);border-radius:8px;font-size:1.05rem}
+.btn{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--p);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--d);border:1px solid var(--b);margin-top:10px}
+.err{color:#b42318;font-size:.88rem;margin-top:8px;min-height:1.2em}
+.codebox{background:#fff3bf;border:1px dashed #d9a400;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:.88rem;color:#7a4b00}
+.codebox b{font-size:1.3rem;letter-spacing:4px;display:block;margin-top:2px}
+.hero{background:linear-gradient(135deg,#d9480f,#f59f00);color:#fff;border-radius:12px;padding:16px;margin:4px 0 14px}
+.hero small{opacity:.9}.hero .n{font-size:2.4rem;font-weight:800;line-height:1.1}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kv div{border:1px solid var(--b);border-radius:10px;padding:10px}.kv small{color:var(--g);display:block;font-size:.78rem}.kv b{font-size:1.2rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:12px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--b);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--g);font-weight:600;font-size:.78rem}
+.pay{border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fafafa}
+.pay h3{margin:0 0 4px;font-size:.95rem}.pay p{margin:0;color:var(--g);font-size:.85rem;line-height:1.4}
+.note{font-size:.8rem;color:var(--g);line-height:1.45;margin:8px 0}
+.who{font-size:.9rem;margin:0 0 6px}
+</style></head><body>
+<div class="pv" role="status" id="pv"></div>
+<header><img src="del-logo.png" alt="DEL"><h1 id="t_title"></h1><p id="t_tag"></p><div class="accent"></div></header>
+<main class="wrap">
+<div class="langsel" role="group" aria-label="Language / Idioma / 语言"><button class="lbtn on" data-l="en">English</button><button class="lbtn" data-l="es">Español</button><button class="lbtn" data-l="zh">中文</button></div>
+
+<section class="step on" id="s1">
+ <h2 id="t_h1"></h2><p class="sub" id="t_s1"></p>
+ <label for="ph" id="t_phl"></label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="(910) 555-0123">
+ <div class="err" id="e1" role="alert"></div>
+ <button class="btn" id="b1"></button>
+</section>
+
+<section class="step" id="s2">
+ <h2 id="t_h2"></h2><p class="sub" id="t_s2"></p>
+ <div class="codebox" id="cb"></div>
+ <label for="cd" id="t_cdl"></label><input id="cd" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+ <div class="err" id="e2" role="alert"></div>
+ <button class="btn" id="b2"></button>
+ <button class="btn ghost" id="b2b"></button>
+</section>
+
+<section class="step" id="s3">
+ <p class="who" id="who"></p>
+ <div class="hero"><small id="t_wk"></small><div class="n" id="tot">0</div><small id="t_tot"></small></div>
+ <div class="kv"><div><small id="t_days"></small><b id="dys"></b></div><div><small id="t_rate"></small><b id="rate"></b></div></div>
+ <table><thead><tr><th id="th0"></th><th id="th1"></th><th id="th2"></th><th id="th3"></th></tr></thead><tbody id="rows"></tbody></table>
+ <div class="pay"><h3 id="t_ph3"></h3><p id="t_pp"></p></div>
+ <p class="note" id="t_note"></p>
+ <button class="btn ghost" id="b3"></button>
+</section>
+</main>
+<script>
+var T={
+en:{pv:"PREVIEW – fake sample data only. No code is sent and nothing is looked up.",title:"Check Your Pay",tag:"Weekly deliveries & payment lookup",
+h1:"Find my week",s1:"Enter the phone number you gave DEL. We will text you a 6-digit code. You will only see your own numbers.",phl:"Mobile phone",send:"Send code",
+bad:"Enter a 10-digit US phone number.",h2:"Enter your code",s2:"We sent a 6-digit code to your phone. It expires in 10 minutes.",cb:"PREVIEW: no text was sent. Use this sample code:",cdl:"6-digit code",verify:"Verify and view",resend:"Use a different number",
+wrong:"That code is not correct. Try again (3 tries left).",who:"Sample Driver (FAKE) · ***-***-0123",wk:"Last week · Mon Nov 30 – Sun Dec 6 (sample)",tot:"packages delivered",days:"Days worked",rate:"Average per day",
+th:["Day","Packages","Delivered","Failed"],ph3:"Payment",pp:"Amount and pay date will show here once DEL confirms the pay column. PREVIEW: sample amounts are not shown, and no rate is assumed.",
+note:"Counts come from SpeedX route data read at about 10 PM each night, so a late-night count can change. If something looks wrong, message DEL support on WhatsApp.",out:"Sign out",d:["Mon","Tue","Wed","Thu","Fri","Sat"]},
+es:{pv:"VISTA PREVIA – solo datos de ejemplo. No se envía ningún código ni se busca nada.",title:"Revise su pago",tag:"Consulta de entregas semanales y pago",
+h1:"Buscar mi semana",s1:"Escriba el número de teléfono que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",phl:"Teléfono móvil",send:"Enviar código",
+bad:"Escriba un número de EE. UU. de 10 dígitos.",h2:"Escriba su código",s2:"Enviamos un código de 6 dígitos a su teléfono. Vence en 10 minutos.",cb:"VISTA PREVIA: no se envió ningún mensaje. Use este código de ejemplo:",cdl:"Código de 6 dígitos",verify:"Verificar y ver",resend:"Usar otro número",
+wrong:"El código no es correcto. Intente de nuevo (le quedan 3 intentos).",who:"Conductor de ejemplo (FALSO) · ***-***-0123",wk:"Semana pasada · lun 30 nov – dom 6 dic (ejemplo)",tot:"paquetes entregados",days:"Días trabajados",rate:"Promedio por día",
+th:["Día","Paquetes","Entregados","Fallidos"],ph3:"Pago",pp:"El monto y la fecha de pago aparecerán aquí cuando DEL confirme la columna de pago. VISTA PREVIA: no se muestran montos de ejemplo y no se supone ninguna tarifa.",
+note:"Los números vienen de los datos de ruta de SpeedX, leídos cerca de las 10 p. m. cada noche, así que pueden cambiar. Si algo no cuadra, escriba al soporte de DEL por WhatsApp.",out:"Cerrar sesión",d:["Lun","Mar","Mié","Jue","Vie","Sáb"]},
+zh:{pv:"预览版 – 只用示例数据。不会发送验证码，也不会查询任何真实数据。",title:"查询我的收入",tag:"每周派送量与付款查询",
+h1:"查看我的一周",s1:"请输入你在 DEL 登记的手机号。我们会发一条 6 位验证码到你手机，你只能看到自己的数据。",phl:"手机号",send:"发送验证码",
+bad:"请输入 10 位美国手机号。",h2:"输入验证码",s2:"我们已向你的手机发送 6 位验证码，10 分钟内有效。",cb:"预览：实际没有发短信。请使用这个示例验证码：",cdl:"6 位验证码",verify:"验证并查看",resend:"换一个手机号",
+wrong:"验证码不对，请再试一次（还剩 3 次）。",who:"示例司机（虚构）· ***-***-0123",wk:"上周 · 11月30日 – 12月6日（示例）",tot:"件已送达",days:"出车天数",rate:"平均每天",
+th:["日期","总件数","已送达","失败"],ph3:"付款",pp:"等 DEL 确认付款数据后，这里会显示金额和发放日期。预览版不显示示例金额，也没有假设任何单价。",
+note:"数据来自 SpeedX 路线数据，每晚约 10 点读取，所以晚上的数字可能还会变。如有疑问，请在 WhatsApp 联系 DEL 客服。",out:"退出",d:["周一","周二","周三","周四","周五","周六"]}};
+var S=[[88,88,0],[102,99,3],[0,0,0],[95,91,4],[110,108,2],[76,76,0]];
+var lang=(location.hash.replace('#','')||localStorage.getItem('del-pay-lang')||'en');if(!T[lang])lang='en';
+var $=function(i){return document.getElementById(i)},tries=0;
+function show(n){['s1','s2','s3'].forEach(function(s){$(s).classList.toggle('on',s==='s'+n)})}
+function render(){var t=T[lang];document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+ $('pv').textContent=t.pv;$('t_title').textContent=t.title;$('t_tag').textContent=t.tag;$('t_h1').textContent=t.h1;$('t_s1').textContent=t.s1;$('t_phl').textContent=t.phl;$('b1').textContent=t.send;
+ $('t_h2').textContent=t.h2;$('t_s2').textContent=t.s2;$('cb').innerHTML=t.cb+'<b>123456</b>';$('t_cdl').textContent=t.cdl;$('b2').textContent=t.verify;$('b2b').textContent=t.resend;
+ $('who').textContent=t.who;$('t_wk').textContent=t.wk;$('t_tot').textContent=t.tot;$('t_days').textContent=t.days;$('t_rate').textContent=t.rate;
+ for(var i=0;i<4;i++)$('th'+i).textContent=t.th[i];
+ var tot=0,d=0;$('rows').innerHTML=S.map(function(r,i){tot+=r[1];if(r[1]>0)d++;return '<tr><td>'+t.d[i]+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');
+ $('tot').textContent=tot;$('dys').textContent=d;$('rate').textContent=Math.round(tot/d);
+ $('t_ph3').textContent=t.ph3;$('t_pp').textContent=t.pp;$('t_note').textContent=t.note;$('b3').textContent=t.out;
+ document.querySelectorAll('.lbtn').forEach(function(b){b.classList.toggle('on',b.dataset.l===lang)})}
+document.querySelectorAll('.lbtn').forEach(function(b){b.onclick=function(){lang=b.dataset.l;localStorage.setItem('del-pay-lang',lang);render()}});
+$('b1').onclick=function(){var d=$('ph').value.replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);if(d.length!==10){$('e1').textContent=T[lang].bad;return}$('e1').textContent='';tries=0;show(2)};
+$('b2').onclick=function(){if($('cd').value.trim()==='123456'){show(3)}else{tries++;$('e2').textContent=T[lang].wrong}};
+$('b2b').onclick=function(){$('cd').value='';$('e2').textContent='';show(1)};
+$('b3').onclick=function(){$('ph').value='';$('cd').value='';$('e2').textContent='';show(1)};
+render();
+</script></body></html>
