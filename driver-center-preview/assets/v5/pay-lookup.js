@@ -41,7 +41,7 @@
       rate: "On-time rate",
       days: "Days worked",
       foot: "Only the three most recent pay periods are displayed.",
-      out: "Sign out"
+      out: "Sign out", unpub: "Unpublished, preview only", unpubBanner: "Preview login: you are viewing one driver's bill before it is published. Drivers do not see unpublished amounts."
     },
     es: {
       demoNote: "MODO DEMOSTRACIÓN — las cantidades de abajo son datos de ejemplo para probar la pantalla. No son un pago real. Cuando se vuelva a implementar el backend, inicie sesión con su correo para ver sus propias facturas.",
@@ -81,7 +81,7 @@
       rate: "Tasa de entrega",
       days: "Días trabajados",
       foot: "Solo se muestran los tres periodos de pago más recientes.",
-      out: "Cerrar sesión"
+      out: "Cerrar sesión", unpub: "No publicado, solo vista previa", unpubBanner: "Inicio de vista previa: está viendo la factura de un conductor antes de publicarla. Los conductores no ven montos no publicados."
     },
     zh: {
       demoNote: "演示模式 — 下面的金额是示例数据，方便你先看界面，不是真实工资。等查询后台重新部署后，用你的邮箱登录即可查看自己的账单。",
@@ -121,7 +121,7 @@
       rate: "妥投率",
       days: "出车天数",
       foot: "只显示最近三个计薪周期。",
-      out: "退出"
+      out: "退出", unpub: "未发布，仅预览", unpubBanner: "预览登录：你正在查看一位司机尚未发布的账单。司机看不到未发布的金额。"
     }
   };
 
@@ -234,14 +234,27 @@
     return fmtDay(a, false, loc) + " – " + fmtDay(b, true, loc);
   }
 
+  function countText(v) {
+    if (v == null || String(v).trim() === "") return "";
+    var s = String(v).trim();
+    if (/^\d+$/.test(s)) return Number(s).toLocaleString("en-US");
+    return s;
+  }
   function moneyText(v) {
     if (v == null || String(v).trim() === "") return "";
-    return String(v).trim();
+    var s = String(v).trim();
+    if (/^-?\d[\d,]*(\.\d+)?$/.test(s)) {            // sheet shows plain numbers like 455.70
+      var n = Number(s.replace(/,/g, ""));
+      if (isFinite(n)) return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    return s;
   }
   function penaltyText(v) {
     var s = moneyText(v);
     if (!s) return "";
     if (/^\s*-/.test(s) || /^\s*\(.*\)\s*$/.test(s)) return s;
+    var num = Number(s.replace(/[^0-9.]/g, ""));
+    if (num === 0) return moneyText(s.replace(/^-/, ""));   // a zero penalty is $0.00, not -$0.00
     if (/^\$/.test(s)) return "-" + s;
     return "-" + s;
   }
@@ -250,26 +263,28 @@
     return t !== "" && Number(t) === 0;
   }
 
+  var currentUnpub = false;
   function billRows(bill, t) {
     if (!bill) return "";
     var rows = [];
     function add(label, val, asPenalty) {
-      var shown = asPenalty ? penaltyText(val) : moneyText(val);
+      var shown = asPenalty === "count" ? String(val == null ? "" : val).trim() : (asPenalty ? penaltyText(val) : moneyText(val));
       if (!shown) return;
       rows.push('<div class="pl-row"><span>' + esc(label) + "</span><b>" + esc(shown) + "</b></div>");
     }
-    add(t.orders, bill.totalOrders);
+    add(t.orders, countText(bill.totalOrders), "count");
+    add(t.delivered, countText(bill.delivered), "count");
+    add(t.failed, countText(bill.failed), "count");
     add(t.delivery, bill.deliveryPay);
     add(t.adj, bill.adjustments);
     add(t.penalty, bill.penalty, true);
-    add(t.delivered, bill.delivered);
-    add(t.failed, bill.failed);
     add(t.rate, bill.rate);
     add(t.days, bill.days);
     var total = moneyText(bill.totalPayment);
     var totalHtml = total ? '<p class="pl-total-label">' + esc(t.totalPay) + '</p><div class="pl-total">' + esc(total) + "</div>" : "";
     if (!total && !rows.length) return '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
     return (state.mode === "demo" || state.mode === "live-demo" ? '<p class="pl-sample">' + esc(t.sample) + "</p>" : "") +
+
       totalHtml + (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "");
   }
 
@@ -283,8 +298,9 @@
   function periodCard(p, t, loc) {
     var open = state.openKey === p.key;
     var body = "";
+    currentUnpub = false;
     if (open) {
-      if (p.status === "available") body = billRows(p.bill, t);
+      if (p.status === "available") { currentUnpub = !!p.previewUnpublished; body = billRows(p.bill, t); }
       else if (p.status === "pending") body = '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
       else body = '<p class="pl-empty">' + esc(t.progressMsg) + "</p>";
     }
@@ -292,7 +308,7 @@
       '<div class="pl-top"><div><div class="pl-kicker">' + esc(t.keys[p.key] || p.key) + "</div>" +
       '<div class="pl-range">' + calIcon() + "<span>" + esc(fmtRange(p.weekStart, p.weekEnd, loc)) + "</span></div>" +
       '<div class="pl-paydate">' + esc(t.payDate + fmtDay(p.payDate, true, loc)) + "</div></div>" +
-      '<div class="pl-right"><span class="pl-pill ' + esc(p.status) + '">' + esc(t.status[p.status] || p.status) + "</span>" + chev() + "</div></div>" +
+      '<div class="pl-right"><span class="pl-pill ' + (p.previewUnpublished ? "unpub" : esc(p.status)) + '">' + esc(p.previewUnpublished ? t.unpub : (t.status[p.status] || p.status)) + "</span>" + chev() + "</div></div>" +
       (open ? '<div class="pl-body">' + body + "</div>" : "") +
       "</button>";
   }
@@ -302,6 +318,7 @@
     var note = "";
     if (state.mode === "demo") note = '<div class="pl-demo-note" role="status">' + esc(t.demoNote) + "</div>";
     if (state.mode === "live-demo") note = '<div class="pl-demo-note" role="status">' + esc(t.liveOld) + "</div>";
+    if (state.mode === "live" && periods.some(function (p) { return p.previewUnpublished; })) note += '<div class="pl-demo-note" role="status">' + esc(t.unpubBanner) + "</div>";
     return note + '<div class="pl-card">' +
       '<div class="pl-idrow"><div class="pl-verified">' + esc(t.verified) + "</div></div>" +
       '<h2 class="pl-title">' + esc(t.hist) + "</h2>" +

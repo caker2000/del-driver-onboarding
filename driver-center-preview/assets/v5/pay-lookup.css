@@ -63,3 +63,14 @@
 .paylk .pl-row span{color:var(--muted)}
 .paylk .pl-row b{font-weight:650;color:var(--text)}
 .paylk .pl-foot{margin:12px 0 0;text-align:center;color:var(--muted);font-size:12px}
+
+.paylk .pl-pill.unpub{background:#EEF2FF;color:#3730A3}
+.paylk .pl-unpub{display:inline-block;margin:0 0 6px;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#3730A3;font-size:12px;font-weight:700}
+
+/* Long status labels (e.g. "Unpublished, preview only") must not push the card wider than the screen. */
+.paylk .pl-period{overflow:hidden}
+.paylk .pl-top>div:first-child{min-width:0}
+.paylk .pl-right{flex:0 1 auto;min-width:0}
+.paylk .pl-pill{white-space:normal;text-align:center;line-height:1.25}
+.paylk .pl-right{flex-direction:column;align-items:flex-end;gap:4px;max-width:42%}
+.paylk .pl-chev{align-self:flex-end}
