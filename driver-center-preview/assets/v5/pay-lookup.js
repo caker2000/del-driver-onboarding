@@ -1,0 +1,439 @@
+/* Preview-only: email code + Weekly Pay History, mounted on the Payment page. */
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbyu3r1zo1EOwu6qxAOlKvCM5F1x8a_6YxT7RMIkn2T68aGhm00mPr7s2pX2LIVljNM7JQ/exec";
+  var STORE = "del-pay-lookup-v3";
+  var T = {
+    en: {
+      demoNote: "DEMO MODE — the amounts below are sample data so you can try the layout. They are not a real paycheck. After the lookup backend is redeployed, sign in with your email to see your own bills.",
+      liveOld: "The live lookup backend has not been redeployed yet, so this is still sample data. Your email code worked.",
+      h1: "Check your pay",
+      s1: "Enter the email you gave DEL. We will email you a 6-digit code. You will only see your own numbers.",
+      phl: "Email",
+      send: "Send code",
+      sending: "Sending…",
+      bad: "Enter a valid email address.",
+      h2: "Enter your code",
+      s2: "If that email is on file, a 6-digit code was sent. Check spam too. It expires in 10 minutes.",
+      cb: "Check your inbox (and spam) for a 6-digit code from DEL Driver Pay.",
+      cdl: "6-digit code",
+      verify: "Verify and view",
+      verifying: "Verifying…",
+      resend: "Use a different email",
+      wrong: "That code is not correct or has expired.",
+      net: "Something went wrong. Try again later.",
+      demoBtn: "View sample history (demo)",
+      verified: "Identity verified",
+      hist: "Weekly Pay History",
+      histLede: "Select a pay period to view your payment details.",
+      keys: { current: "Current Week", last: "Last Week", previous: "Previous Week" },
+      payDate: "Pay date: ",
+      status: { in_progress: "In progress", pending: "Pending data", available: "Available" },
+      pendingMsg: "No payment data available yet.",
+      progressMsg: "This week is still in progress. Amounts will appear after the period is published.",
+      sample: "Sample payment details",
+      totalPay: "Total payment",
+      orders: "Total Orders",
+      delivery: "Delivery Pay",
+      adj: "Adjustments",
+      penalty: "Penalty",
+      delivered: "Delivered",
+      failed: "Failed",
+      rate: "On-time rate",
+      days: "Days worked",
+      foot: "Only the three most recent pay periods are displayed.",
+      out: "Sign out"
+    },
+    es: {
+      demoNote: "MODO DEMOSTRACIÓN — las cantidades de abajo son datos de ejemplo para probar la pantalla. No son un pago real. Cuando se vuelva a implementar el backend, inicie sesión con su correo para ver sus propias facturas.",
+      liveOld: "El backend de consulta aún no se ha vuelto a implementar, así que estos siguen siendo datos de ejemplo. Su código de correo funcionó.",
+      h1: "Consulte su pago",
+      s1: "Escriba el correo electrónico que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",
+      phl: "Correo electrónico",
+      send: "Enviar código",
+      sending: "Enviando…",
+      bad: "Escriba un correo electrónico válido.",
+      h2: "Escriba su código",
+      s2: "Si ese correo está registrado, se envió un código de 6 dígitos. Revise también el spam. Vence en 10 minutos.",
+      cb: "Revise su bandeja de entrada (y el spam) para un código de 6 dígitos de DEL Driver Pay.",
+      cdl: "Código de 6 dígitos",
+      verify: "Verificar y ver",
+      verifying: "Verificando…",
+      resend: "Usar otro correo",
+      wrong: "Ese código no es correcto o ha vencido.",
+      net: "Algo salió mal. Inténtelo de nuevo más tarde.",
+      demoBtn: "Ver historial de ejemplo (demo)",
+      verified: "Identidad verificada",
+      hist: "Historial de pago semanal",
+      histLede: "Seleccione un periodo de pago para ver los detalles.",
+      keys: { current: "Semana actual", last: "Semana pasada", previous: "Semana anterior" },
+      payDate: "Fecha de pago: ",
+      status: { in_progress: "En curso", pending: "Datos pendientes", available: "Disponible" },
+      pendingMsg: "Aún no hay datos de pago.",
+      progressMsg: "Esta semana todavía está en curso. Las cantidades aparecerán cuando se publique el periodo.",
+      sample: "Detalles de pago de ejemplo",
+      totalPay: "Pago total",
+      orders: "Pedidos totales",
+      delivery: "Pago por entregas",
+      adj: "Ajustes",
+      penalty: "Penalización",
+      delivered: "Entregados",
+      failed: "Fallidos",
+      rate: "Tasa de entrega",
+      days: "Días trabajados",
+      foot: "Solo se muestran los tres periodos de pago más recientes.",
+      out: "Cerrar sesión"
+    },
+    zh: {
+      demoNote: "演示模式 — 下面的金额是示例数据，方便你先看界面，不是真实工资。等查询后台重新部署后，用你的邮箱登录即可查看自己的账单。",
+      liveOld: "线上查询后台还没有重新部署，所以这里仍是示例数据。你的邮箱验证码已经通过。",
+      h1: "查询我的收入",
+      s1: "请输入你在 DEL 登记的邮箱。我们会发一封带 6 位验证码的邮件，你只能看到自己的数据。",
+      phl: "邮箱",
+      send: "发送验证码",
+      sending: "正在发送…",
+      bad: "请输入有效的邮箱地址。",
+      h2: "输入验证码",
+      s2: "如果该邮箱已登记，我们已发送 6 位验证码，10 分钟内有效，也请看一下垃圾邮件。",
+      cb: "请到邮箱收件箱（和垃圾邮件）查看 DEL Driver Pay 发来的 6 位验证码。",
+      cdl: "6 位验证码",
+      verify: "验证并查看",
+      verifying: "正在验证…",
+      resend: "换一个邮箱",
+      wrong: "验证码不对或已过期。",
+      net: "出了点问题，请稍后再试。",
+      demoBtn: "查看示例账单（演示）",
+      verified: "身份已验证",
+      hist: "每周收入记录",
+      histLede: "选择一个计薪周期查看付款明细。",
+      keys: { current: "本周", last: "上周", previous: "上上周" },
+      payDate: "发薪日：",
+      status: { in_progress: "进行中", pending: "数据待发布", available: "已发布" },
+      pendingMsg: "暂无付款数据。",
+      progressMsg: "本周尚未结束。等周期发布后才会显示金额。",
+      sample: "示例付款明细",
+      totalPay: "应付合计",
+      orders: "总单量",
+      delivery: "派送费",
+      adj: "调整",
+      penalty: "罚款",
+      delivered: "已送达",
+      failed: "失败",
+      rate: "妥投率",
+      days: "出车天数",
+      foot: "只显示最近三个计薪周期。",
+      out: "退出"
+    }
+  };
+
+  var state = loadState();
+  var lang = "en";
+  var root = null;
+
+  function loadState() {
+    var s = { step: 1, email: "", token: "", mode: "", openKey: "previous", periods: null, note: "" };
+    try {
+      var raw = sessionStorage.getItem(STORE);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === "object") {
+          s.step = o.step || 1; s.email = o.email || ""; s.token = o.token || "";
+          s.mode = o.mode || ""; s.openKey = o.openKey || "previous"; s.periods = o.periods || null; s.note = o.note || "";
+        }
+      }
+    } catch (e) {}
+    return s;
+  }
+  function saveState() {
+    try {
+      sessionStorage.setItem(STORE, JSON.stringify({
+        step: state.step, email: state.email, token: state.token, mode: state.mode,
+        openKey: state.openKey, periods: state.periods, note: state.note
+      }));
+    } catch (e) {}
+  }
+
+  function etParts(date) {
+    var parts = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+      weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
+    var wmap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    return { y: +parts.year, m: +parts.month, d: +parts.day, w: wmap[parts.weekday] };
+  }
+  function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+  function ymdFrom(p) { return pad(p.y, 4) + "-" + pad(p.m, 2) + "-" + pad(p.d, 2); }
+  function addYmd(ymd, days) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + days));
+    return pad(dt.getUTCFullYear(), 4) + "-" + pad(dt.getUTCMonth() + 1, 2) + "-" + pad(dt.getUTCDate(), 2);
+  }
+  function allowedPeriods(now) {
+    var p = etParts(now || new Date());
+    var sinceSat = (p.w - 6 + 7) % 7;
+    var start = addYmd(ymdFrom(p), -sinceSat);
+    var keys = ["current", "last", "previous"];
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var ws = addYmd(start, -7 * i);
+      var we = addYmd(ws, 6);
+      out.push({ key: keys[i], weekStart: ws, weekEnd: we, payDate: addYmd(we, 7) });
+    }
+    return out;
+  }
+
+  function demoPeriods() {
+    var base = allowedPeriods(new Date());
+    return base.map(function (p) {
+      var item = { key: p.key, weekStart: p.weekStart, weekEnd: p.weekEnd, payDate: p.payDate, status: "pending" };
+      if (p.key === "current") item.status = "in_progress";
+      else if (p.key === "previous") {
+        item.status = "available";
+        item.bill = { totalPayment: "$1,920.00", totalOrders: "1,200", deliveryPay: "$1,920.00", adjustments: "$20.00", penalty: "$20.00" };
+      }
+      return item;
+    });
+  }
+
+  function wantDemo() {
+    try {
+      var u = new URL(location.href);
+      return u.searchParams.get("demo") === "1" || u.hash === "#demo";
+    } catch (e) { return false; }
+  }
+
+  function api(body) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function fmtDay(ymd, withYear, loc) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return ymd;
+    var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12, 0, 0));
+    if (loc === "zh") {
+      return withYear ? (m[1] + "年" + (+m[2]) + "月" + (+m[3]) + "日") : ((+m[2]) + "月" + (+m[3]) + "日");
+    }
+    var opts = { month: "short", day: "numeric", timeZone: "UTC" };
+    if (withYear) opts.year = "numeric";
+    return new Intl.DateTimeFormat(loc === "es" ? "es" : "en-US", opts).format(dt);
+  }
+  function fmtRange(a, b, loc) {
+    if (loc === "zh") {
+      var ay = a.slice(0, 4), by = b.slice(0, 4), am = +a.slice(5, 7), bm = +b.slice(5, 7), ad = +a.slice(8, 10), bd = +b.slice(8, 10);
+      if (ay === by && am === bm) return ay + "年" + am + "月" + ad + "–" + bd + "日";
+      if (ay === by) return ay + "年" + am + "月" + ad + "日–" + bm + "月" + bd + "日";
+      return ay + "年" + am + "月" + ad + "日–" + by + "年" + bm + "月" + bd + "日";
+    }
+    return fmtDay(a, false, loc) + " – " + fmtDay(b, true, loc);
+  }
+
+  function moneyText(v) {
+    if (v == null || String(v).trim() === "") return "";
+    return String(v).trim();
+  }
+  function penaltyText(v) {
+    var s = moneyText(v);
+    if (!s) return "";
+    if (/^\s*-/.test(s) || /^\s*\(.*\)\s*$/.test(s)) return s;
+    if (/^\$/.test(s)) return "-" + s;
+    return "-" + s;
+  }
+  function isZeroMoney(s) {
+    var t = String(s || "").replace(/[^0-9.]/g, "");
+    return t !== "" && Number(t) === 0;
+  }
+
+  function billRows(bill, t) {
+    if (!bill) return "";
+    var rows = [];
+    function add(label, val, asPenalty) {
+      var shown = asPenalty ? penaltyText(val) : moneyText(val);
+      if (!shown) return;
+      rows.push('<div class="pl-row"><span>' + esc(label) + "</span><b>" + esc(shown) + "</b></div>");
+    }
+    add(t.orders, bill.totalOrders);
+    add(t.delivery, bill.deliveryPay);
+    add(t.adj, bill.adjustments);
+    add(t.penalty, bill.penalty, true);
+    add(t.delivered, bill.delivered);
+    add(t.failed, bill.failed);
+    add(t.rate, bill.rate);
+    add(t.days, bill.days);
+    var total = moneyText(bill.totalPayment);
+    var totalHtml = total ? '<p class="pl-total-label">' + esc(t.totalPay) + '</p><div class="pl-total">' + esc(total) + "</div>" : "";
+    if (!total && !rows.length) return '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
+    return (state.mode === "demo" || state.mode === "live-demo" ? '<p class="pl-sample">' + esc(t.sample) + "</p>" : "") +
+      totalHtml + (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "");
+  }
+
+  function calIcon() {
+    return '<svg class="pl-cal" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>';
+  }
+  function chev() {
+    return '<svg class="pl-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  }
+
+  function periodCard(p, t, loc) {
+    var open = state.openKey === p.key;
+    var body = "";
+    if (open) {
+      if (p.status === "available") body = billRows(p.bill, t);
+      else if (p.status === "pending") body = '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
+      else body = '<p class="pl-empty">' + esc(t.progressMsg) + "</p>";
+    }
+    return '<button type="button" class="pl-period' + (open ? " is-open" : "") + '" data-period="' + esc(p.key) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+      '<div class="pl-top"><div><div class="pl-kicker">' + esc(t.keys[p.key] || p.key) + "</div>" +
+      '<div class="pl-range">' + calIcon() + "<span>" + esc(fmtRange(p.weekStart, p.weekEnd, loc)) + "</span></div>" +
+      '<div class="pl-paydate">' + esc(t.payDate + fmtDay(p.payDate, true, loc)) + "</div></div>" +
+      '<div class="pl-right"><span class="pl-pill ' + esc(p.status) + '">' + esc(t.status[p.status] || p.status) + "</span>" + chev() + "</div></div>" +
+      (open ? '<div class="pl-body">' + body + "</div>" : "") +
+      "</button>";
+  }
+
+  function historyView(t, loc) {
+    var periods = state.periods || demoPeriods();
+    var note = "";
+    if (state.mode === "demo") note = '<div class="pl-demo-note" role="status">' + esc(t.demoNote) + "</div>";
+    if (state.mode === "live-demo") note = '<div class="pl-demo-note" role="status">' + esc(t.liveOld) + "</div>";
+    return note + '<div class="pl-card">' +
+      '<div class="pl-idrow"><div class="pl-verified">' + esc(t.verified) + "</div></div>" +
+      '<h2 class="pl-title">' + esc(t.hist) + "</h2>" +
+      '<p class="pl-lede">' + esc(t.histLede) + "</p>" +
+      '<div class="pl-periods">' + periods.map(function (p) { return periodCard(p, t, loc); }).join("") + "</div>" +
+      '<p class="pl-foot">' + esc(t.foot) + "</p>" +
+      '<button type="button" class="btn ghost" id="pl-out">' + esc(t.out) + "</button>" +
+      "</div>";
+  }
+
+  function formView(t) {
+    if (state.step === 2) {
+      return '<div class="pl-card"><h2 class="pl-title">' + esc(t.h2) + "</h2>" +
+        '<p class="pl-hint">' + esc(t.s2) + "</p>" +
+        '<div class="pl-codebox">' + esc(t.cb) + "</div>" +
+        '<label for="pl-code">' + esc(t.cdl) + '</label>' +
+        '<input id="pl-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">' +
+        '<div class="pl-err" id="pl-e2" role="alert"></div>' +
+        '<button type="button" class="btn" id="pl-verify">' + esc(t.verify) + "</button>" +
+        '<button type="button" class="btn ghost" id="pl-back">' + esc(t.resend) + "</button></div>";
+    }
+    return '<div class="pl-card"><h2 class="pl-title">' + esc(t.h1) + "</h2>" +
+      '<p class="pl-hint">' + esc(t.s1) + "</p>" +
+      '<label for="pl-email">' + esc(t.phl) + "</label>" +
+      '<input id="pl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com"' +
+      (state.email ? ' value="' + esc(state.email) + '"' : "") + ">" +
+      '<div class="pl-err" id="pl-e1" role="alert"></div>' +
+      '<button type="button" class="btn" id="pl-send">' + esc(t.send) + "</button>" +
+      '<button type="button" class="btn ghost" id="pl-demo">' + esc(t.demoBtn) + "</button></div>";
+  }
+
+  function render() {
+    if (!root) return;
+    var t = T[lang] || T.en;
+    var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
+    var html = '<section class="paylk" aria-label="' + esc(t.hist) + '">';
+    if (state.step === 3) html += historyView(t, loc);
+    else html += formView(t);
+    html += "</section>";
+    root.innerHTML = html;
+    bind();
+  }
+
+  function enterDemo(noteMode) {
+    state.mode = noteMode || "demo";
+    state.step = 3;
+    state.periods = demoPeriods();
+    state.openKey = "previous";
+    state.note = state.mode;
+    saveState();
+    render();
+  }
+
+  function applyLiveData(d) {
+    if (d && d.ok && Array.isArray(d.periods) && d.periods.length) {
+      state.mode = "live";
+      state.periods = d.periods;
+      state.step = 3;
+      var open = "previous";
+      for (var i = 0; i < d.periods.length; i++) if (d.periods[i].status === "available") { open = d.periods[i].key; break; }
+      state.openKey = open;
+      saveState();
+      render();
+      return;
+    }
+    enterDemo("live-demo");
+  }
+
+  function bind() {
+    var t = T[lang] || T.en;
+    var send = document.getElementById("pl-send");
+    var demo = document.getElementById("pl-demo");
+    var verify = document.getElementById("pl-verify");
+    var back = document.getElementById("pl-back");
+    var out = document.getElementById("pl-out");
+    if (demo) demo.addEventListener("click", function () { enterDemo("demo"); });
+    if (back) back.addEventListener("click", function () {
+      state.step = 1; state.token = ""; saveState(); render();
+    });
+    if (out) out.addEventListener("click", function () {
+      var tok = state.token;
+      state.step = 1; state.token = ""; state.periods = null; state.mode = ""; state.email = "";
+      saveState();
+      render();
+      if (tok) api({ action: "logout", token: tok }).catch(function () {});
+    });
+    if (send) send.addEventListener("click", function () {
+      var emailEl = document.getElementById("pl-email");
+      var err = document.getElementById("pl-e1");
+      var d = (emailEl && emailEl.value || "").trim();
+      err.textContent = "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)) { err.textContent = t.bad; return; }
+      send.disabled = true; send.textContent = t.sending;
+      api({ action: "request", email: d }).then(function (r) {
+        if (!r || !r.ok) { err.textContent = (r && r.error) || t.net; return; }
+        state.email = d; state.step = 2; state.mode = "live"; saveState(); render();
+      }).catch(function () { err.textContent = t.net; })
+        .then(function () { send.disabled = false; send.textContent = t.send; });
+    });
+    if (verify) verify.addEventListener("click", function () {
+      var codeEl = document.getElementById("pl-code");
+      var err = document.getElementById("pl-e2");
+      var code = (codeEl && codeEl.value || "").replace(/\D/g, "");
+      err.textContent = "";
+      if (code.length !== 6) { err.textContent = t.wrong; return; }
+      verify.disabled = true; verify.textContent = t.verifying;
+      api({ action: "verify", email: state.email, code: code }).then(function (r) {
+        if (!r || !r.ok || !r.token) { err.textContent = (r && r.error) || t.wrong; return; }
+        state.token = r.token;
+        return api({ action: "data", token: r.token }).then(function (d) {
+          if (d && d.expired) { state.token = ""; err.textContent = d.error || t.wrong; state.step = 1; saveState(); render(); return; }
+          applyLiveData(d);
+        });
+      }).catch(function () { err.textContent = t.net; })
+        .then(function () { if (verify) { verify.disabled = false; verify.textContent = t.verify; } });
+    });
+    root.querySelectorAll("[data-period]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-period");
+        state.openKey = state.openKey === key ? "" : key;
+        saveState();
+        render();
+      });
+    });
+  }
+
+  function mount(el, nextLang) {
+    root = el;
+    lang = T[nextLang] ? nextLang : "en";
+    if (wantDemo() && state.step !== 3) enterDemo("demo");
+    else render();
+  }
+
+  window.DEL_PAY_LOOKUP = { mount: mount };
+})();

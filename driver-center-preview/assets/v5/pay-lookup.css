@@ -1,0 +1,65 @@
+/* Preview-only pay lookup, styled to match DEL Driver Center + the Weekly Pay History mockup. */
+.dc-preview-banner{
+  background:#FFF3BF;color:#7A4B00;font-size:13px;line-height:1.4;
+  padding:8px 16px;text-align:center;border-bottom:1px solid #F1D27A;
+}
+.paylk{margin:0 0 16px}
+.paylk .pl-demo-note{
+  background:#FFF7ED;color:#9A3412;border:1px solid #FED7AA;border-radius:12px;
+  padding:10px 12px;font-size:13px;line-height:1.45;margin:0 0 12px;
+}
+.paylk .pl-card{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:14px;margin-bottom:12px;
+}
+.paylk .pl-idrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.paylk .pl-verified{color:var(--ok);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.paylk .pl-verified::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--ok);display:inline-block}
+.paylk .pl-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.paylk .pl-lede{margin:0 0 12px;color:var(--muted);font-size:14px}
+.paylk label{font-size:13px;font-weight:650;display:block;margin:0 0 4px}
+.paylk input{
+  width:100%;max-width:100%;box-sizing:border-box;min-height:48px;
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;background:#fff;
+}
+.paylk .pl-err{color:var(--danger);font-size:13px;margin:8px 0 0;min-height:1.2em}
+.paylk .pl-hint{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 12px}
+.paylk .pl-codebox{
+  background:#FFF8E1;border:1px dashed #E9B949;border-radius:10px;
+  padding:10px 12px;margin:0 0 12px;font-size:13px;color:#7A4B00;line-height:1.45;
+}
+.paylk .btn{width:100%;margin-top:12px}
+.paylk .btn + .btn{margin-top:8px}
+.paylk .pl-periods{display:grid;gap:10px}
+.paylk .pl-period{
+  border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 12px 12px 14px;
+  text-align:left;cursor:pointer;width:100%;font:inherit;color:inherit;
+  display:block;box-sizing:border-box;
+}
+.paylk .pl-period:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.paylk .pl-period.is-open{border-color:#90CAF9;box-shadow:0 0 0 1px #90CAF9 inset}
+.paylk .pl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.paylk .pl-kicker{font-size:12px;color:var(--muted);font-weight:650;margin:0 0 2px}
+.paylk .pl-range{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:750;letter-spacing:-.02em;line-height:1.3;min-width:0}
+.paylk .pl-range span{white-space:nowrap}
+.paylk .pl-cal{flex:0 0 auto;margin-top:2px;color:var(--muted)}
+.paylk .pl-paydate{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.paylk .pl-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-top:14px}
+.paylk .pl-pill{
+  border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap;
+}
+.paylk .pl-pill.in_progress{background:#F2F4F7;color:#475467}
+.paylk .pl-pill.pending{background:#FFF4E5;color:#C05621}
+.paylk .pl-pill.available{background:#DCFCE7;color:var(--ok)}
+.paylk .pl-chev{width:18px;height:18px;color:var(--muted);transition:transform .15s ease}
+.paylk .pl-period.is-open .pl-chev{transform:rotate(90deg)}
+.paylk .pl-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.paylk .pl-empty{margin:0;font-size:14px;color:var(--text);line-height:1.45}
+.paylk .pl-sample{font-size:12px;color:var(--muted);margin:0 0 4px}
+.paylk .pl-total-label{font-size:13px;color:var(--muted);margin:0}
+.paylk .pl-total{font-size:28px;font-weight:800;color:var(--ok);letter-spacing:-.03em;line-height:1.1;margin:0 0 10px}
+.paylk .pl-rows{display:grid;gap:6px}
+.paylk .pl-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:2px 0}
+.paylk .pl-row span{color:var(--muted)}
+.paylk .pl-row b{font-weight:650;color:var(--text)}
+.paylk .pl-foot{margin:12px 0 0;text-align:center;color:var(--muted);font-size:12px}
