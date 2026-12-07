@@ -20,7 +20,7 @@
       verifying: "Verifying…",
       resend: "Use a different email",
       wrong: "That code is not correct or has expired.",
-      net: "Something went wrong. Try again later.",
+      net: "Something went wrong. Try again later.", notFound: "This email is not in our onboarding records. Please enter the email you used for onboarding.",
       demoBtn: "View sample history (demo)",
       verified: "Identity verified",
       hist: "Weekly Pay History",
@@ -60,7 +60,7 @@
       verifying: "Verificando…",
       resend: "Usar otro correo",
       wrong: "Ese código no es correcto o ha vencido.",
-      net: "Algo salió mal. Inténtelo de nuevo más tarde.",
+      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "Este correo no está en nuestros registros de incorporación. Ingrese el correo que usó al registrarse.",
       demoBtn: "Ver historial de ejemplo (demo)",
       verified: "Identidad verificada",
       hist: "Historial de pago semanal",
@@ -100,7 +100,7 @@
       verifying: "正在验证…",
       resend: "换一个邮箱",
       wrong: "验证码不对或已过期。",
-      net: "出了点问题，请稍后再试。",
+      net: "出了点问题，请稍后再试。", notFound: "此邮箱不在入职登记中，请输入入职时填写的邮箱。",
       demoBtn: "查看示例账单（演示）",
       verified: "身份已验证",
       hist: "每周收入记录",
@@ -396,6 +396,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)) { err.textContent = t.bad; return; }
       send.disabled = true; send.textContent = t.sending;
       api({ action: "request", email: d }).then(function (r) {
+        if (r && r.notFound) { err.textContent = t.notFound; return; }
         if (!r || !r.ok) { err.textContent = (r && r.error) || t.net; return; }
         state.email = d; state.step = 2; state.mode = "live"; saveState(); render();
       }).catch(function () { err.textContent = t.net; })
