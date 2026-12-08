@@ -6,7 +6,7 @@
     en: {
       h1: "Check your pay",
       s1: "Enter the email you gave DEL. We will email you a 6-digit code. You will only see your own numbers.",
-      phl: "Email",
+      phl: "Email", regLabel: "Registered Email", regPh: "Enter your email", latestLabel: "Latest Available Pay Period", latestAfter: "Earnings from {d} onward will be available once the statement is published.", cantView: "Worked during the available period but can't view your pay?", contactWa: "Contact Driver Support",
       send: "Send code",
       sending: "Sending…",
       bad: "Enter a valid email address.",
@@ -42,7 +42,7 @@
     es: {
       h1: "Consulte su pago",
       s1: "Escriba el correo electrónico que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",
-      phl: "Correo electrónico",
+      phl: "Correo electrónico", regLabel: "Correo registrado", regPh: "Escribe tu correo", latestLabel: "Último periodo de pago disponible", latestAfter: "Los ingresos a partir del {d} estarán disponibles cuando se publique el estado de pago.", cantView: "¿Trabajaste durante el periodo disponible pero no puedes consultar tu pago?", contactWa: "Contactar soporte para conductores",
       send: "Enviar código",
       sending: "Enviando…",
       bad: "Escriba un correo electrónico válido.",
@@ -78,7 +78,7 @@
     zh: {
       h1: "查询我的收入",
       s1: "请输入你在 DEL 登记的邮箱。我们会发一封带 6 位验证码的邮件，你只能看到自己的数据。",
-      phl: "邮箱",
+      phl: "邮箱", regLabel: "登记邮箱", regPh: "请输入邮箱", latestLabel: "最新可查询账期", latestAfter: "{d}及之后的收入将在账单发布后开放查询。", cantView: "已在开放账期内工作，但无法查询工资？", contactWa: "联系司机客服",
       send: "发送验证码",
       sending: "正在发送…",
       bad: "请输入有效的邮箱地址。",
@@ -264,6 +264,57 @@
 
   var WA_GLYPH = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#fff" transform="translate(3.6 3.6) scale(0.7)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
   var WA_ARROW = '<svg class="wa-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  /* ---- Step 1 "latest available pay period" info box (Caker 23:00 ET). Data: backend action 'status' (v4.3). ---- */
+  var latestStatus = null;      // {start, end} or null -> box hidden
+  var statusRequested = false;
+  function validPeriod(lp) {
+    if (!lp || typeof lp !== "object") return null;
+    var a = String(lp.start || ""), b = String(lp.end || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b) || addYmd(a, 6) !== b) return null;
+    return { start: a, end: b };
+  }
+  function mdSlash(ymd) { return ymd.slice(5, 7) + "/" + ymd.slice(8, 10); }
+  function nextDayText(end, loc) {
+    var n = addYmd(end, 1);
+    if (loc === "zh") return (end.slice(0, 4) !== n.slice(0, 4) ? n.slice(0, 4) + "年" : "") + (+n.slice(5, 7)) + "月" + (+n.slice(8, 10)) + "日";
+    return fmtDay(n, end.slice(0, 4) !== n.slice(0, 4), loc);
+  }
+  function latestBoxHtml(t) {
+    var lp = validPeriod(latestStatus);
+    if (!lp) return "";
+    var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
+    return '<div class="pl-latest-box">' +
+      '<div class="pl-lb-label">' + calIcon() + "<span>" + esc(t.latestLabel) + "</span></div>" +
+      '<div class="pl-lb-dates">' + esc(mdSlash(lp.start) + " – " + mdSlash(lp.end)) + "</div>" +
+      '<div class="pl-lb-note">' + esc(t.latestAfter.replace("{d}", nextDayText(lp.end, loc))) + "</div></div>";
+  }
+  function refreshLatestBox() {
+    var card = root && root.querySelector(".pl-card");
+    if (!card || state.step !== 1) return;
+    var old = card.querySelector(".pl-latest-box");
+    var html = latestBoxHtml(T[lang] || T.en);
+    if (old) { if (html) old.outerHTML = html; else old.remove(); return; }
+    if (!html) return;
+    var label = card.querySelector('label[for="pl-email"]');
+    if (label) label.insertAdjacentHTML("beforebegin", html);
+  }
+  function loadStatus() {
+    if (statusRequested) return;
+    statusRequested = true;
+    api({ action: "status" }).then(function (r) {
+      latestStatus = r && r.ok ? validPeriod(r.latestPeriod) : null;
+      refreshLatestBox();
+    }).catch(function () { latestStatus = null; refreshLatestBox(); });
+  }
+  var CHAT_ICON = '<svg class="pl-chat" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  /* Step 1 support button under the divider: full-width green, chat icon + label + arrow, same wa.me link as home. */
+  function step1WaButton(t) {
+    var wa = (((window.DEL_CONFIG || {}).support || {}).whatsapp) || "";
+    if (!wa) return "";
+    return '<a class="pl-wa-btn" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">' + CHAT_ICON +
+      '<span>' + esc(t.contactWa) + '</span><span class="pl-wa-arrow" aria-hidden="true">→</span></a>';
+  }
+
   /* Same WhatsApp driver-support button as the home page (same markup/classes, same link from DEL_CONFIG.support.whatsapp). */
   function waSupportButton() {
     var wa = (((window.DEL_CONFIG || {}).support || {}).whatsapp) || "";
@@ -459,11 +510,15 @@
     }
     return '<div class="pl-card"><h2 class="pl-title">' + esc(t.h1) + "</h2>" +
       '<p class="pl-hint">' + esc(t.s1) + "</p>" +
-      '<label for="pl-email">' + esc(t.phl) + "</label>" +
-      '<input id="pl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com"' +
+      latestBoxHtml(t) +
+      '<label for="pl-email">' + esc(t.regLabel) + "</label>" +
+      '<input id="pl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="' + esc(t.regPh) + '"' +
       (state.email ? ' value="' + esc(state.email) + '"' : "") + ">" +
       '<div class="pl-err" id="pl-e1" role="alert">' + (loginMsg ? esc(loginMsg) : "") + "</div>" +
       '<button type="button" class="btn" id="pl-send">' + esc(t.send) + "</button>" +
+      '<div class="pl-divider" role="separator"></div>' +
+      '<p class="pl-cant">' + esc(t.cantView) + "</p>" +
+      step1WaButton(t) +
       "</div>";
   }
 
@@ -609,6 +664,7 @@
     lang = T[nextLang] ? nextLang : "en";
     /* Legacy "live-demo" sessions (old fallback that showed sample numbers after a real login) are re-fetched as live. */
     if (state.mode === "live-demo") state.mode = "live";
+    loadStatus();
     if (state.step === 3) {
       if (state.token) { state.mode = "live"; fetchLiveData(); return; }
       /* No token (e.g. an old demo session): logged out. */

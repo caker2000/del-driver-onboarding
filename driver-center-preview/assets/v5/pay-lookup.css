@@ -99,3 +99,15 @@
 .paylk .pl-err .pl-nf-p{display:block;font-size:14px;line-height:1.5;color:var(--text);margin:0 0 6px}
 .paylk .pl-err .pl-latest{display:block;margin-top:8px;font-size:14px;color:var(--text);font-weight:650;line-height:1.4}
 .paylk .pl-err .pl-nf-wa{margin:12px 0 0;width:100%;box-sizing:border-box}
+/* Step 1 latest-available-period info box (soft light blue) + divider + support link (Caker 23:00 ET). */
+.paylk .pl-latest-box{background:#EAF3FE;border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.paylk .pl-lb-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#1E4E8C}
+.paylk .pl-lb-label .pl-cal{color:#1E4E8C}
+.paylk .pl-lb-dates{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--text);line-height:1.2;margin:4px 0 4px}
+.paylk .pl-lb-note{font-size:12.5px;color:var(--muted);line-height:1.45}
+.paylk .pl-divider{border-top:1px solid var(--line);margin:16px 0 10px}
+.paylk .pl-cant{margin:0 0 8px;font-size:12.5px;color:var(--muted);line-height:1.4;text-align:center}
+.paylk .pl-wa-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;min-height:var(--btn);border-radius:12px;background:#087C52;color:#fff;text-decoration:none;font-size:16px;font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.16);transition:transform .08s ease,background .08s ease}
+.paylk .pl-wa-btn .pl-chat{flex:0 0 auto}
+.paylk .pl-wa-btn:active{transform:scale(.98);background:#055536}
+@media (hover:hover){.paylk .pl-wa-btn:hover{background:#066541}}
