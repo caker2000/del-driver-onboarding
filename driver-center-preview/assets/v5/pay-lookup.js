@@ -132,21 +132,24 @@
       notAvailableMsg: "Statement Not Available Yet.", notFoundMsg: "No Pay Statement Found.",
       supportMsg: "Please Contact Driver Support.", loadErrorMsg: "Unable to Load Statement. Please Try Again Later.",
       netPay: "Net Pay", totalDelivered: "Total Delivered", secondStop: "Second Stop Delivered", payStatus: "Payment Status",
-      processedNote: "\u201cProcessed\u201d means the payment has been processed. It does not mean the money has reached your bank account yet."
+      processedNote: "\u201cProcessed\u201d means the payment has been processed. It does not mean the money has reached your bank account yet.",
+      loading: "Loading your pay statement\u2026", retry: "Try again", expiredMsg: "Your session has expired. Please sign in again."
     },
     es: {
       status: { not_available: "Aún no disponible", not_found: "No encontrado", review: "Contacte soporte", load_error: "Error" },
       notAvailableMsg: "El estado de cuenta aún no está disponible.", notFoundMsg: "No se encontró su estado de pago.",
       supportMsg: "Comuníquese con el soporte para conductores.", loadErrorMsg: "No se pudo cargar el estado de cuenta. Inténtelo de nuevo más tarde.",
       netPay: "Pago neto", totalDelivered: "Total entregado", secondStop: "Entregas de segunda parada", payStatus: "Estado del pago",
-      processedNote: "\u00abProcessed\u00bb significa que el pago fue procesado. No significa que el dinero ya llegó a su cuenta bancaria."
+      processedNote: "\u00abProcessed\u00bb significa que el pago fue procesado. No significa que el dinero ya llegó a su cuenta bancaria.",
+      loading: "Cargando su estado de pago\u2026", retry: "Intentar de nuevo", expiredMsg: "Su sesi\u00f3n expir\u00f3. Inicie sesi\u00f3n de nuevo."
     },
     zh: {
       status: { not_available: "尚未生成", not_found: "无账单", review: "请联系支持", load_error: "加载失败" },
       notAvailableMsg: "账单尚未生成。", notFoundMsg: "没有找到你的工资账单。",
       supportMsg: "请联系司机支持。", loadErrorMsg: "暂时无法加载账单，请稍后再试。",
       netPay: "实发工资", totalDelivered: "总派送量", secondStop: "二次派送量（Second Stop）", payStatus: "付款状态",
-      processedNote: "\u300cProcessed\u300d表示付款已处理，不代表钱已经到账。"
+      processedNote: "\u300cProcessed\u300d表示付款已处理，不代表钱已经到账。",
+      loading: "正在加载你的工资账单…", retry: "重试", expiredMsg: "登录已过期，请重新登录。"
     }
   };
   Object.keys(T4).forEach(function (l) {
@@ -157,6 +160,10 @@
   });
   var STATUS_MSG = { not_available: "notAvailableMsg", not_found: "notFoundMsg", review: "supportMsg", load_error: "loadErrorMsg" };
 
+  /* liveView: "" (show periods) | "loading" (re-fetching live data) | "load_error" | "support".
+     Never persisted; recomputed on every mount so a live session can never render sample numbers. */
+  var liveView = "";
+  var loginMsg = "";
   var state = loadState();
   var lang = "en";
   var root = null;
@@ -378,7 +385,7 @@
     var total = moneyText(bill.totalPayment);
     var totalHtml = total ? '<p class="pl-total-label">' + esc(t.totalPay) + '</p><div class="pl-total">' + esc(total) + "</div>" : "";
     if (!total && !rows.length) return '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
-    return (state.mode === "demo" || state.mode === "live-demo" ? '<p class="pl-sample">' + esc(t.sample) + "</p>" : "") +
+    return (state.mode === "demo" ? '<p class="pl-sample">' + esc(t.sample) + "</p>" : "") +
 
       totalHtml + (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "");
   }
@@ -411,10 +418,10 @@
   }
 
   function historyView(t, loc) {
-    var periods = state.periods || demoPeriods();
+    var isDemo = state.mode === "demo";
+    var periods = isDemo ? (state.periods || demoPeriods()) : (state.periods || []);
     var note = "";
-    if (state.mode === "demo") note = '<div class="pl-demo-note" role="status">' + esc(t.demoNote) + "</div>";
-    if (state.mode === "live-demo") note = '<div class="pl-demo-note" role="status">' + esc(t.liveOld) + "</div>";
+    if (isDemo) note = '<div class="pl-demo-note" role="status">' + esc(t.demoNote) + "</div>";
     if (state.mode === "live" && periods.some(function (p) { return p.previewUnpublished; })) note += '<div class="pl-demo-note" role="status">' + esc(t.unpubBanner) + "</div>";
     return note + '<div class="pl-card">' +
       '<div class="pl-idrow"><div class="pl-verified">' + esc(t.verified) + "</div></div>" +
@@ -442,7 +449,7 @@
       '<label for="pl-email">' + esc(t.phl) + "</label>" +
       '<input id="pl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com"' +
       (state.email ? ' value="' + esc(state.email) + '"' : "") + ">" +
-      '<div class="pl-err" id="pl-e1" role="alert"></div>' +
+      '<div class="pl-err" id="pl-e1" role="alert">' + (loginMsg ? esc(loginMsg) : "") + "</div>" +
       '<button type="button" class="btn" id="pl-send">' + esc(t.send) + "</button>" +
       '<button type="button" class="btn ghost" id="pl-demo">' + esc(t.demoBtn) + "</button></div>";
   }
@@ -452,28 +459,70 @@
     var t = T[lang] || T.en;
     var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
     var html = '<section class="paylk" aria-label="' + esc(t.hist) + '">';
-    if (state.step === 3) html += historyView(t, loc);
+    if (state.step === 3 && state.mode !== "demo" && (liveView || !(state.periods && state.periods.length))) html += liveStatusView(t);
+    else if (state.step === 3) html += historyView(t, loc);
     else html += formView(t);
     html += "</section>";
     root.innerHTML = html;
     bind();
   }
 
-  function enterDemo(noteMode) {
-    state.mode = noteMode || "demo";
+  function liveStatusView(t) {
+    if (liveView === "loading") {
+      return '<div class="pl-card pl-live-status" role="status" aria-live="polite"><div class="pl-idrow"><div class="pl-verified">' + esc(t.verified) + "</div></div>" +
+        '<p class="pl-loading"><span class="pl-spin" aria-hidden="true"></span>' + esc(t.loading) + "</p></div>";
+    }
+    var msg = liveView === "support" ? t.supportMsg : t.loadErrorMsg;
+    return '<div class="pl-card pl-live-status" role="alert"><p class="pl-empty">' + esc(msg) + "</p>" +
+      '<button type="button" class="btn" id="pl-retry">' + esc(t.retry) + "</button>" +
+      '<button type="button" class="btn ghost" id="pl-out">' + esc(t.out) + "</button></div>";
+  }
+
+  function enterDemo() {
+    state.mode = "demo";
     state.step = 3;
+    state.token = "";
     state.periods = demoPeriods();
     state.openKey = "previous";
-    state.note = state.mode;
+    state.note = "demo";
+    liveView = "";
     saveState();
     render();
   }
 
+  function expiredText() { return (T[lang] || T.en).expiredMsg; }
+
+  function clearLiveSession(msg) {
+    state.step = 1; state.token = ""; state.periods = null; state.mode = ""; state.email = "";
+    liveView = "";
+    loginMsg = msg || "";
+    saveState();
+    render();
+  }
+
+  var liveSeq = 0;
+  /* Re-fetch the live statement with the stored token. Never falls back to demo data. */
+  function fetchLiveData() {
+    var seq = ++liveSeq;
+    liveView = "loading";
+    render();
+    return api({ action: "data", token: state.token }).then(function (d) {
+      if (seq !== liveSeq) return;
+      applyLiveData(d);
+    }).catch(function () {
+      if (seq !== liveSeq) return;
+      liveView = "load_error";
+      render();
+    });
+  }
+
   function applyLiveData(d) {
+    if (d && d.expired) { clearLiveSession(expiredText()); return; }
     if (d && d.ok && Array.isArray(d.periods) && d.periods.length) {
       state.mode = "live";
       state.periods = d.periods;
       state.step = 3;
+      liveView = "";
       var open = "previous";
       for (var i = 0; i < d.periods.length; i++) if (d.periods[i].status === "available") { open = d.periods[i].key; break; }
       state.openKey = open;
@@ -481,7 +530,13 @@
       render();
       return;
     }
-    enterDemo("live-demo");
+    /* Live session without usable data: show the load-error / support state, never sample numbers. */
+    state.mode = "live";
+    state.step = 3;
+    state.periods = null;
+    liveView = d && d.contactSupport ? "support" : "load_error";
+    saveState();
+    render();
   }
 
   function bind() {
@@ -491,12 +546,18 @@
     var verify = document.getElementById("pl-verify");
     var back = document.getElementById("pl-back");
     var out = document.getElementById("pl-out");
-    if (demo) demo.addEventListener("click", function () { enterDemo("demo"); });
+    var retry = document.getElementById("pl-retry");
+    if (retry) retry.addEventListener("click", function () {
+      if (state.token) fetchLiveData();
+      else clearLiveSession(expiredText());
+    });
+    if (demo) demo.addEventListener("click", function () { enterDemo(); });
     if (back) back.addEventListener("click", function () {
       state.step = 1; state.token = ""; saveState(); render();
     });
     if (out) out.addEventListener("click", function () {
       var tok = state.token;
+      liveView = "";
       state.step = 1; state.token = ""; state.periods = null; state.mode = ""; state.email = "";
       saveState();
       render();
@@ -506,7 +567,7 @@
       var emailEl = document.getElementById("pl-email");
       var err = document.getElementById("pl-e1");
       var d = (emailEl && emailEl.value || "").trim();
-      err.textContent = "";
+      err.textContent = ""; loginMsg = "";
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)) { err.textContent = t.bad; return; }
       send.disabled = true; send.textContent = t.sending;
       api({ action: "request", email: d }).then(function (r) {
@@ -529,8 +590,6 @@
         if (!r || !r.ok || !r.token) { err.textContent = (r && r.error) || t.wrong; return; }
         state.token = r.token;
         return api({ action: "data", token: r.token }).then(function (d) {
-          if (d && d.expired) { state.token = ""; err.textContent = d.error || t.wrong; state.step = 1; saveState(); render(); return; }
-          if (d && (d.contactSupport || d.loadError)) { err.textContent = d.contactSupport ? t.supportMsg : t.loadErrorMsg; return; }
           applyLiveData(d);
         });
       }).catch(function () { err.textContent = t.net; })
@@ -549,8 +608,15 @@
   function mount(el, nextLang) {
     root = el;
     lang = T[nextLang] ? nextLang : "en";
-    if (wantDemo() && state.step !== 3) enterDemo("demo");
-    else render();
+    /* Legacy "live-demo" sessions (old fallback that showed sample numbers after a real login) are treated as live. */
+    if (state.mode === "live-demo") state.mode = "live";
+    if (state.step === 3 && state.mode !== "demo") {
+      if (state.token) { state.mode = "live"; fetchLiveData(); return; }
+      clearLiveSession(expiredText());
+      return;
+    }
+    if (wantDemo() && state.step !== 3) { enterDemo(); return; }
+    render();
   }
 
   window.DEL_PAY_LOOKUP = { mount: mount, _periods: allowedPeriods, _depositRange: depositRange, _fmtDepositRange: fmtDepositRange };
