@@ -789,3 +789,28 @@ body.lb-open { overflow: hidden; }
   background:#FFF3BF;color:#7A4B00;font-size:13px;line-height:1.4;
   padding:8px 16px;text-align:center;border-bottom:1px solid #F1D27A;
 }
+
+/* WhatsApp support button (home pair + full-width contact buttons): solid dark green, title + subtitle, right arrow. */
+.pair .wa.wa-support, .wa-full.wa-support {
+  background: #087C52; color: #fff;
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+  text-align: left; padding: 8px; min-height: var(--btn);
+}
+.wa-support .wa-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wa-support .wa-head b { flex: 1 1 auto; min-width: 0; }
+.wa-support .wa-head .wa-go { margin-left: auto; }
+.wa-support .wa-ic { flex: 0 0 auto; display: flex; align-items: center; }
+.wa-support .wa-ic svg { width: 22px; height: 22px; display: block; }
+.wa-support .wa-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wa-support .wa-txt b { font-size: 14px; font-weight: 750; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.wa-support .wa-txt small { font-size: 11.5px; font-weight: 500; line-height: 1.25; color: rgba(255, 255, 255, .88); overflow-wrap: anywhere; }
+.wa-support .wa-go { flex: 0 0 auto; width: 18px; height: 18px; color: #fff; }
+.wa-full.wa-support { padding: 10px 14px; }
+.wa-full.wa-support .wa-txt b { font-size: 16px; }
+.wa-full.wa-support .wa-txt small { font-size: 13px; }
+.wa-full.wa-support .wa-go { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .pair .wa.wa-support:hover, .wa-full.wa-support:hover { background: #066541; }
+}
+.pair .wa.wa-support:active, .wa-full.wa-support:active { background: #055536; transform: scale(0.98); }
+.pair .wa.wa-support:focus-visible, .wa-full.wa-support:focus-visible { outline: 3px solid #FDB022; outline-offset: 2px; }
