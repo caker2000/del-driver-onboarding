@@ -5,6 +5,7 @@
   var PATHS = {
     home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
     wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     headset: '<path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 0 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/>',
     package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/>',
@@ -225,6 +226,16 @@
     var schedSub = schedCard.sub || "";
     var openLbl = (P().entryCta) || { en: "Open", es: "Abrir", zh: "打开" }[lang()] || "Open";
     var sched = '<section class="special" data-where="home-schedule"><a class="entry" href="schedule.html"><span class="entry-ic">' + icon("calendar") + '</span><span class="grow"><b>' + esc(schedTitle) + "</b>" + (schedSub ? "<span>" + esc(schedSub) + "</span>" : "") + '</span><span class="entry-go">' + esc(openLbl) + " →</span></a></section>";
+    /* Home: "Enter your payment info" card directly under the Weekly Schedule card; opens the same direct-deposit form
+       (same URL + same-tab behaviour) as the Payment page's "Submit / update your bank info" button. */
+    var bankUrl = lang() === "es" ? (cfg().paymentFormUrlEs || cfg().paymentFormUrl) : cfg().paymentFormUrl;
+    var bankCopy = {
+      en: ["Enter Your Payment Info", "Required before you can get paid: direct deposit form", "Fill out"],
+      es: ["Ingresa tu información de pago", "Obligatorio para recibir tu pago: formulario de depósito directo", "Llenar"],
+      zh: ["填写您的收款信息", "领工资前必须填写银行直接转账表", "填写"]
+    }[lang()];
+    var bank = bankUrl ? '<a class="entry" data-where="home-bank" style="margin-top:10px" href="' + esc(bankUrl) + '"><span class="entry-ic">' + icon("card") + '</span><span class="grow"><b>' + esc(bankCopy[0]) + "</b><span>" + esc(bankCopy[1]) + '</span></span><span class="entry-go">' + esc(bankCopy[2]) + " →</span></a>" : "";
+    sched = sched.replace("</section>", bank + "</section>");
     var tPudo = P();
     var pudoRow = tPudo.entryTitle ? ('<section class="special" data-where="home"><h2 class="sec-h">' + esc(tPudo.sectionTitle) + '</h2><div class="list"><a href="' + esc(pudoHref()) + '">' + icon("store") + '<div class="grow"><b>' + esc(tPudo.entryTitle) + "</b>" + (tPudo.entrySub ? "<span>" + esc(tPudo.entrySub) + "</span>" : "") + "</div>" + icon("chev") + "</a></div></section>") : "";
     return pair + notices("home") + hours + '<div class="grid4">' + tiles + '</div>' + sched + pudoRow + '<div class="list">' + rows + '</div><div class="callout warn"><strong>' + esc(c.reminderTitle || "") + "</strong><br>" + esc(c.reminder || "") + "</div>";
