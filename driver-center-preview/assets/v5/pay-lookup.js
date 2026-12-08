@@ -125,6 +125,38 @@
     }
   };
 
+  /* v4 backend (FAY weekly pay sheet): extra statuses and statement fields. Kept separate so UI-text edits above stay untouched. */
+  var T4 = {
+    en: {
+      status: { not_available: "Not available yet", not_found: "Not found", review: "Contact support", load_error: "Error" },
+      notAvailableMsg: "Statement Not Available Yet.", notFoundMsg: "No Pay Statement Found.",
+      supportMsg: "Please Contact Driver Support.", loadErrorMsg: "Unable to Load Statement. Please Try Again Later.",
+      netPay: "Net Pay", totalDelivered: "Total Delivered", secondStop: "Second Stop Delivered", payStatus: "Payment Status",
+      processedNote: "\u201cProcessed\u201d means the payment has been processed. It does not mean the money has reached your bank account yet."
+    },
+    es: {
+      status: { not_available: "Aún no disponible", not_found: "No encontrado", review: "Contacte soporte", load_error: "Error" },
+      notAvailableMsg: "El estado de cuenta aún no está disponible.", notFoundMsg: "No se encontró su estado de pago.",
+      supportMsg: "Comuníquese con el soporte para conductores.", loadErrorMsg: "No se pudo cargar el estado de cuenta. Inténtelo de nuevo más tarde.",
+      netPay: "Pago neto", totalDelivered: "Total entregado", secondStop: "Entregas de segunda parada", payStatus: "Estado del pago",
+      processedNote: "\u00abProcessed\u00bb significa que el pago fue procesado. No significa que el dinero ya llegó a su cuenta bancaria."
+    },
+    zh: {
+      status: { not_available: "尚未生成", not_found: "无账单", review: "请联系支持", load_error: "加载失败" },
+      notAvailableMsg: "账单尚未生成。", notFoundMsg: "没有找到你的工资账单。",
+      supportMsg: "请联系司机支持。", loadErrorMsg: "暂时无法加载账单，请稍后再试。",
+      netPay: "实发工资", totalDelivered: "总派送量", secondStop: "二次派送量（Second Stop）", payStatus: "付款状态",
+      processedNote: "\u300cProcessed\u300d表示付款已处理，不代表钱已经到账。"
+    }
+  };
+  Object.keys(T4).forEach(function (l) {
+    Object.keys(T4[l]).forEach(function (k) {
+      if (k === "status") Object.keys(T4[l].status).forEach(function (s) { T[l].status[s] = T4[l].status[s]; });
+      else T[l][k] = T4[l][k];
+    });
+  });
+  var STATUS_MSG = { not_available: "notAvailableMsg", not_found: "notFoundMsg", review: "supportMsg", load_error: "loadErrorMsg" };
+
   var state = loadState();
   var lang = "en";
   var root = null;
@@ -236,7 +268,7 @@
       if (p.key === "current") item.status = "in_progress";
       else if (p.key === "previous") {
         item.status = "available";
-        item.bill = { totalPayment: "$1,920.00", totalOrders: "1,200", deliveryPay: "$1,920.00", adjustments: "$20.00", penalty: "$20.00" };
+        item.bill = { netPay: "455.70", totalDelivered: "1,200", secondStop: "150", penalty: "20", paymentStatus: "Processed" };
       }
       return item;
     });
@@ -311,7 +343,23 @@
   }
 
   var currentUnpub = false;
+  /* v4 statement: Net Pay is the sheet's Salary as-is; Payment Status is the sheet's raw value. */
+  function billRowsV4(bill, t) {
+    var rows = [];
+    function add(label, shown) { if (shown) rows.push('<div class="pl-row"><span>' + esc(label) + "</span><b>" + esc(shown) + "</b></div>"); }
+    add(t.totalDelivered, countText(bill.totalDelivered));
+    add(t.secondStop, countText(bill.secondStop));
+    add(t.penalty, bill.penalty == null ? "" : penaltyText(bill.penalty));
+    add(t.payStatus, String(bill.paymentStatus || "").trim());
+    var total = moneyText(bill.netPay);
+    if (!total) return '<p class="pl-empty">' + esc(t.supportMsg) + "</p>";
+    var note = /processed/i.test(String(bill.paymentStatus || "")) ? '<p class="pl-paynote">' + esc(t.processedNote) + "</p>" : "";
+    return '<p class="pl-total-label">' + esc(t.netPay) + '</p><div class="pl-total">' + esc(total) + "</div>" +
+      (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "") + note;
+  }
+
   function billRows(bill, t) {
+    if (bill && bill.netPay != null) return billRowsV4(bill, t);
     if (!bill) return "";
     var rows = [];
     function add(label, val, asPenalty) {
@@ -349,6 +397,7 @@
     if (open) {
       if (p.status === "available") { currentUnpub = !!p.previewUnpublished; body = billRows(p.bill, t); }
       else if (p.status === "pending") body = '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
+      else if (STATUS_MSG[p.status]) body = '<p class="pl-empty">' + esc(t[STATUS_MSG[p.status]]) + "</p>";
       else body = '<p class="pl-empty">' + esc(t.progressMsg) + "</p>";
     }
     return '<button type="button" class="pl-period' + (open ? " is-open" : "") + '" data-period="' + esc(p.key) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
@@ -462,6 +511,8 @@
       send.disabled = true; send.textContent = t.sending;
       api({ action: "request", email: d }).then(function (r) {
         if (r && r.notFound) { err.textContent = t.notFound; return; }
+        if (r && r.contactSupport) { err.textContent = t.supportMsg; return; }
+        if (r && r.loadError) { err.textContent = t.loadErrorMsg; return; }
         if (!r || !r.ok) { err.textContent = (r && r.error) || t.net; return; }
         state.email = d; state.step = 2; state.mode = "live"; saveState(); render();
       }).catch(function () { err.textContent = t.net; })
@@ -479,6 +530,7 @@
         state.token = r.token;
         return api({ action: "data", token: r.token }).then(function (d) {
           if (d && d.expired) { state.token = ""; err.textContent = d.error || t.wrong; state.step = 1; saveState(); render(); return; }
+          if (d && (d.contactSupport || d.loadError)) { err.textContent = d.contactSupport ? t.supportMsg : t.loadErrorMsg; return; }
           applyLiveData(d);
         });
       }).catch(function () { err.textContent = t.net; })
