@@ -55,7 +55,6 @@
 .paylk .pl-period.is-open .pl-chev{transform:rotate(90deg)}
 .paylk .pl-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .paylk .pl-empty{margin:0;font-size:14px;color:var(--text);line-height:1.45}
-.paylk .pl-sample{font-size:12px;color:var(--muted);margin:0 0 4px}
 .paylk .pl-total-label{font-size:13px;color:var(--muted);margin:0}
 .paylk .pl-total{font-size:28px;font-weight:800;color:var(--ok);letter-spacing:-.03em;line-height:1.1;margin:0 0 10px}
 .paylk .pl-rows{display:grid;gap:6px}
@@ -78,7 +77,7 @@
 /* Expected-deposit line under the pay date: muted secondary text, wraps instead of overflowing on small phones. */
 .paylk .pl-eta{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 
-/* Bank / direct-deposit card, moved up under the pay-lookup buttons (preview). Outlined secondary button. */
+/* Bank / direct-deposit card, moved up under the pay-lookup button. Solid primary button (same as "Send code"). */
 .bank-card{padding:12px 14px}
 .bank-card>p:first-child{font-size:15px;margin:0 0 8px}
 .bank-card .bank-btn{margin:0}

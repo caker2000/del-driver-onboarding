@@ -1,11 +1,9 @@
-/* Preview-only: email code + Weekly Pay History, mounted on the Payment page. */
+/* Email code + Weekly Pay History, mounted on the Payment page. */
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbyu3r1zo1EOwu6qxAOlKvCM5F1x8a_6YxT7RMIkn2T68aGhm00mPr7s2pX2LIVljNM7JQ/exec";
   var STORE = "del-pay-lookup-v3";
   var T = {
     en: {
-      demoNote: "DEMO MODE — the amounts below are sample data so you can try the layout. They are not a real paycheck. After the lookup backend is redeployed, sign in with your email to see your own bills.",
-      liveOld: "The live lookup backend has not been redeployed yet, so this is still sample data. Your email code worked.",
       h1: "Check your pay",
       s1: "Enter the email you gave DEL. We will email you a 6-digit code. You will only see your own numbers.",
       phl: "Email",
@@ -21,7 +19,6 @@
       resend: "Use a different email",
       wrong: "That code is not correct or has expired.",
       net: "Something went wrong. Try again later.", notFound: "We couldn't find this email in our records. Please send your correct email to your admin, and we'll update it within 24 hours.",
-      demoBtn: "View sample history (demo)",
       verified: "Identity verified",
       hist: "Weekly Pay History",
       histLede: "Select a pay period to view your payment details.",
@@ -30,7 +27,6 @@
       status: { in_progress: "In progress", pending: "Pending data", available: "Available" },
       pendingMsg: "No payment data available yet.",
       progressMsg: "This week is still in progress. Amounts will appear after the period is published.",
-      sample: "Sample payment details",
       totalPay: "Total payment",
       orders: "Total Orders",
       delivery: "Delivery Pay",
@@ -44,8 +40,6 @@
       out: "Sign out", unpub: "Unpublished, preview only", unpubBanner: "Preview login: you are viewing one driver's bill before it is published. Drivers do not see unpublished amounts."
     },
     es: {
-      demoNote: "MODO DEMOSTRACIÓN — las cantidades de abajo son datos de ejemplo para probar la pantalla. No son un pago real. Cuando se vuelva a implementar el backend, inicie sesión con su correo para ver sus propias facturas.",
-      liveOld: "El backend de consulta aún no se ha vuelto a implementar, así que estos siguen siendo datos de ejemplo. Su código de correo funcionó.",
       h1: "Consulte su pago",
       s1: "Escriba el correo electrónico que dio a DEL. Le enviaremos un código de 6 dígitos. Solo verá sus propios datos.",
       phl: "Correo electrónico",
@@ -61,7 +55,6 @@
       resend: "Usar otro correo",
       wrong: "Ese código no es correcto o ha vencido.",
       net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "No encontramos este correo en nuestros registros. Envía tu correo correcto al administrador y lo actualizaremos en 24 horas.",
-      demoBtn: "Ver historial de ejemplo (demo)",
       verified: "Identidad verificada",
       hist: "Historial de pago semanal",
       histLede: "Seleccione un periodo de pago para ver los detalles.",
@@ -70,7 +63,6 @@
       status: { in_progress: "En curso", pending: "Datos pendientes", available: "Disponible" },
       pendingMsg: "Aún no hay datos de pago.",
       progressMsg: "Esta semana todavía está en curso. Las cantidades aparecerán cuando se publique el periodo.",
-      sample: "Detalles de pago de ejemplo",
       totalPay: "Pago total",
       orders: "Pedidos totales",
       delivery: "Pago por entregas",
@@ -84,8 +76,6 @@
       out: "Cerrar sesión", unpub: "No publicado, solo vista previa", unpubBanner: "Inicio de vista previa: está viendo la factura de un conductor antes de publicarla. Los conductores no ven montos no publicados."
     },
     zh: {
-      demoNote: "演示模式 — 下面的金额是示例数据，方便你先看界面，不是真实工资。等查询后台重新部署后，用你的邮箱登录即可查看自己的账单。",
-      liveOld: "线上查询后台还没有重新部署，所以这里仍是示例数据。你的邮箱验证码已经通过。",
       h1: "查询我的收入",
       s1: "请输入你在 DEL 登记的邮箱。我们会发一封带 6 位验证码的邮件，你只能看到自己的数据。",
       phl: "邮箱",
@@ -101,7 +91,6 @@
       resend: "换一个邮箱",
       wrong: "验证码不对或已过期。",
       net: "出了点问题，请稍后再试。", notFound: "我们的数据里查不到这个邮箱。请把你的正确邮箱发给管理员，我们会在 24 小时内更新。",
-      demoBtn: "查看示例账单（演示）",
       verified: "身份已验证",
       hist: "每周收入记录",
       histLede: "选择一个计薪周期查看付款明细。",
@@ -110,7 +99,6 @@
       status: { in_progress: "进行中", pending: "数据待发布", available: "已发布" },
       pendingMsg: "暂无付款数据。",
       progressMsg: "本周尚未结束。等周期发布后才会显示金额。",
-      sample: "示例付款明细",
       totalPay: "应付合计",
       orders: "总单量",
       delivery: "派送费",
@@ -168,15 +156,21 @@
   var lang = "en";
   var root = null;
 
+  /* Stored demo sessions from the removed sample mode (mode/note "demo", periods without a token) are dropped: logged out. */
+  function isStoredDemo(o) {
+    return o.mode === "demo" || o.note === "demo" || (o.step === 3 && !o.token);
+  }
   function loadState() {
     var s = { step: 1, email: "", token: "", mode: "", openKey: "previous", periods: null, note: "" };
     try {
       var raw = sessionStorage.getItem(STORE);
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && typeof o === "object") {
+        if (o && typeof o === "object" && !isStoredDemo(o)) {
           s.step = o.step || 1; s.email = o.email || ""; s.token = o.token || "";
           s.mode = o.mode || ""; s.openKey = o.openKey || "previous"; s.periods = o.periods || null; s.note = o.note || "";
+        } else if (o && typeof o === "object") {
+          try { sessionStorage.removeItem(STORE); } catch (e2) {}
         }
       }
     } catch (e) {}
@@ -266,26 +260,6 @@
     if (m) { lead = m[1]; note = m[2]; tail = m[3]; }
     return '<div class="pl-eta">' + esc(t.eta) + '<span class="pl-nowrap">' + esc(range) + "</span>" +
       esc(lead) + '<span class="pl-nowrap">' + esc(note) + "</span>" + esc(tail) + "</div>";
-  }
-
-  function demoPeriods() {
-    var base = allowedPeriods(new Date());
-    return base.map(function (p) {
-      var item = { key: p.key, weekStart: p.weekStart, weekEnd: p.weekEnd, payDate: p.payDate, status: "pending" };
-      if (p.key === "current") item.status = "in_progress";
-      else if (p.key === "previous") {
-        item.status = "available";
-        item.bill = { netPay: "455.70", totalDelivered: "1,200", secondStop: "150", penalty: "20", paymentStatus: "Processed" };
-      }
-      return item;
-    });
-  }
-
-  function wantDemo() {
-    try {
-      var u = new URL(location.href);
-      return u.searchParams.get("demo") === "1" || u.hash === "#demo";
-    } catch (e) { return false; }
   }
 
   function api(body) {
@@ -385,9 +359,7 @@
     var total = moneyText(bill.totalPayment);
     var totalHtml = total ? '<p class="pl-total-label">' + esc(t.totalPay) + '</p><div class="pl-total">' + esc(total) + "</div>" : "";
     if (!total && !rows.length) return '<p class="pl-empty">' + esc(t.pendingMsg) + "</p>";
-    return (state.mode === "demo" ? '<p class="pl-sample">' + esc(t.sample) + "</p>" : "") +
-
-      totalHtml + (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "");
+    return totalHtml + (rows.length ? '<div class="pl-rows">' + rows.join("") + "</div>" : "");
   }
 
   function calIcon() {
@@ -418,10 +390,8 @@
   }
 
   function historyView(t, loc) {
-    var isDemo = state.mode === "demo";
-    var periods = isDemo ? (state.periods || demoPeriods()) : (state.periods || []);
+    var periods = state.periods || [];
     var note = "";
-    if (isDemo) note = '<div class="pl-demo-note" role="status">' + esc(t.demoNote) + "</div>";
     if (state.mode === "live" && periods.some(function (p) { return p.previewUnpublished; })) note += '<div class="pl-demo-note" role="status">' + esc(t.unpubBanner) + "</div>";
     return note + '<div class="pl-card">' +
       '<div class="pl-idrow"><div class="pl-verified">' + esc(t.verified) + "</div></div>" +
@@ -451,7 +421,7 @@
       (state.email ? ' value="' + esc(state.email) + '"' : "") + ">" +
       '<div class="pl-err" id="pl-e1" role="alert">' + (loginMsg ? esc(loginMsg) : "") + "</div>" +
       '<button type="button" class="btn" id="pl-send">' + esc(t.send) + "</button>" +
-      '<button type="button" class="btn ghost" id="pl-demo">' + esc(t.demoBtn) + "</button></div>";
+      "</div>";
   }
 
   function render() {
@@ -459,7 +429,7 @@
     var t = T[lang] || T.en;
     var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
     var html = '<section class="paylk" aria-label="' + esc(t.hist) + '">';
-    if (state.step === 3 && state.mode !== "demo" && (liveView || !(state.periods && state.periods.length))) html += liveStatusView(t);
+    if (state.step === 3 && (liveView || !(state.periods && state.periods.length))) html += liveStatusView(t);
     else if (state.step === 3) html += historyView(t, loc);
     else html += formView(t);
     html += "</section>";
@@ -476,18 +446,6 @@
     return '<div class="pl-card pl-live-status" role="alert"><p class="pl-empty">' + esc(msg) + "</p>" +
       '<button type="button" class="btn" id="pl-retry">' + esc(t.retry) + "</button>" +
       '<button type="button" class="btn ghost" id="pl-out">' + esc(t.out) + "</button></div>";
-  }
-
-  function enterDemo() {
-    state.mode = "demo";
-    state.step = 3;
-    state.token = "";
-    state.periods = demoPeriods();
-    state.openKey = "previous";
-    state.note = "demo";
-    liveView = "";
-    saveState();
-    render();
   }
 
   function expiredText() { return (T[lang] || T.en).expiredMsg; }
@@ -542,7 +500,6 @@
   function bind() {
     var t = T[lang] || T.en;
     var send = document.getElementById("pl-send");
-    var demo = document.getElementById("pl-demo");
     var verify = document.getElementById("pl-verify");
     var back = document.getElementById("pl-back");
     var out = document.getElementById("pl-out");
@@ -551,7 +508,6 @@
       if (state.token) fetchLiveData();
       else clearLiveSession(expiredText());
     });
-    if (demo) demo.addEventListener("click", function () { enterDemo(); });
     if (back) back.addEventListener("click", function () {
       state.step = 1; state.token = ""; saveState(); render();
     });
@@ -608,14 +564,14 @@
   function mount(el, nextLang) {
     root = el;
     lang = T[nextLang] ? nextLang : "en";
-    /* Legacy "live-demo" sessions (old fallback that showed sample numbers after a real login) are treated as live. */
+    /* Legacy "live-demo" sessions (old fallback that showed sample numbers after a real login) are re-fetched as live. */
     if (state.mode === "live-demo") state.mode = "live";
-    if (state.step === 3 && state.mode !== "demo") {
+    if (state.step === 3) {
       if (state.token) { state.mode = "live"; fetchLiveData(); return; }
-      clearLiveSession(expiredText());
+      /* No token (e.g. an old demo session): logged out. */
+      clearLiveSession("");
       return;
     }
-    if (wantDemo() && state.step !== 3) { enterDemo(); return; }
     render();
   }
 

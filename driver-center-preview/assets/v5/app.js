@@ -431,12 +431,12 @@
     if (payday) html += '<div class="card"><h2>' + esc(C().paydayHeading || "") + "</h2><p>" + rich(payday) + "</p></div>";
     return html;
   }
-  /* Same content as payButton's bank card, but with a secondary outlined button so it does not compete with "Send code". */
+  /* Bank / direct-deposit card on the Payment page. Solid primary button, same style as "Send code" (.btn adds the arrow). */
   function bankCard(b) {
     var url = lang() === "es" ? (cfg().paymentFormUrlEs || cfg().paymentFormUrl) : cfg().paymentFormUrl;
     var text = (b && b.text) || C().bankStep || "";
     return '<div class="card bank-card"><p>' + rich(text) + "</p>" +
-      (url ? '<a class="btn2 wide bank-btn" href="' + esc(url) + '">' + esc(C().openForm || "") + " →</a>" : "") +
+      (url ? '<a class="btn bank-btn" href="' + esc(url) + '">' + esc(C().openForm || "") + "</a>" : "") +
       (b && b.note ? '<p class="muted bank-note">' + rich(b.note) + "</p>" : "") + "</div>";
   }
   function timeline() {
