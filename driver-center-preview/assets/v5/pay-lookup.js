@@ -18,7 +18,7 @@
       verifying: "Verifying…",
       resend: "Use a different email",
       wrong: "That code is not correct or has expired.",
-      net: "Something went wrong. Try again later.", notFound: "We couldn't find this email in our records. Please send your correct email to your admin, and we'll update it within 24 hours.",
+      net: "Something went wrong. Try again later.", notFound: "We couldn't find any pay records for this email yet. If you just finished onboarding and submitting your bank info, the system needs some time to update, and you'll be able to check here once your first paycheck has been issued. If you've already been paid and still can't find anything, please send your correct email to your admin, and we'll update it within 24 hours.", latestPeriod: "Latest available pay period: ",
       verified: "Identity verified",
       hist: "Weekly Pay History",
       histLede: "Select a pay period to view your payment details.",
@@ -54,7 +54,7 @@
       verifying: "Verificando…",
       resend: "Usar otro correo",
       wrong: "Ese código no es correcto o ha vencido.",
-      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "No encontramos este correo en nuestros registros. Envía tu correo correcto al administrador y lo actualizaremos en 24 horas.",
+      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "Por ahora no encontramos registros de pago para este correo. Si acabas de completar tu incorporación y enviar tus datos bancarios, el sistema necesita algo de tiempo para actualizarse, y podrás consultarlo aquí cuando se haya emitido tu primer pago. Si ya recibiste un pago y aun así no aparece nada, envía tu correo correcto al administrador y lo actualizaremos en 24 horas.", latestPeriod: "Último periodo de pago disponible: ",
       verified: "Identidad verificada",
       hist: "Historial de pago semanal",
       histLede: "Seleccione un periodo de pago para ver los detalles.",
@@ -90,7 +90,7 @@
       verifying: "正在验证…",
       resend: "换一个邮箱",
       wrong: "验证码不对或已过期。",
-      net: "出了点问题，请稍后再试。", notFound: "我们的数据里查不到这个邮箱。请把你的正确邮箱发给管理员，我们会在 24 小时内更新。",
+      net: "出了点问题，请稍后再试。", notFound: "暂时查不到这个邮箱的工资记录。如果你刚完成入职和银行信息填写，系统更新需要一些时间，你的第一笔工资发放后就能在这里查到。如果你已经领过工资还是查不到，请把正确的邮箱发给管理员，我们会在 24 小时内更新。", latestPeriod: "目前可查询的最新账期：",
       verified: "身份已验证",
       hist: "每周收入记录",
       histLede: "选择一个计薪周期查看付款明细。",
@@ -260,6 +260,29 @@
     if (m) { lead = m[1]; note = m[2]; tail = m[3]; }
     return '<div class="pl-eta">' + esc(t.eta) + '<span class="pl-nowrap">' + esc(range) + "</span>" +
       esc(lead) + '<span class="pl-nowrap">' + esc(note) + "</span>" + esc(tail) + "</div>";
+  }
+
+  /* notFound message (Caker pt226u) + optional "latest available pay period" line from the backend (v4.2).
+     The line is shown only when the backend sends a valid latestPeriod {start, end}. */
+  function latestPeriodText(lp, t, loc) {
+    if (!lp || typeof lp !== "object") return "";
+    var a = String(lp.start || ""), b = String(lp.end || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return "";
+    if (addYmd(a, 6) !== b) return "";
+    var range;
+    if (loc === "zh") {
+      range = (+a.slice(5, 7)) + "月" + (+a.slice(8, 10)) + "日–" +
+        (a.slice(0, 4) !== b.slice(0, 4) ? b.slice(0, 4) + "年" : "") + (+b.slice(5, 7)) + "月" + (+b.slice(8, 10)) + "日";
+    } else {
+      range = fmtDay(a, a.slice(0, 4) !== b.slice(0, 4), loc) + " – " + fmtDay(b, a.slice(0, 4) !== b.slice(0, 4), loc);
+    }
+    return t.latestPeriod + range;
+  }
+  function showNotFound(err, t, lp) {
+    var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
+    var line = latestPeriodText(lp, t, loc);
+    err.innerHTML = '<span class="pl-nf-msg">' + esc(t.notFound) + "</span>" +
+      (line ? '<span class="pl-latest">' + esc(line) + "</span>" : "");
   }
 
   function api(body) {
@@ -527,7 +550,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)) { err.textContent = t.bad; return; }
       send.disabled = true; send.textContent = t.sending;
       api({ action: "request", email: d }).then(function (r) {
-        if (r && r.notFound) { err.textContent = t.notFound; return; }
+        if (r && r.notFound) { showNotFound(err, t, r.latestPeriod); return; }
         if (r && r.contactSupport) { err.textContent = t.supportMsg; return; }
         if (r && r.loadError) { err.textContent = t.loadErrorMsg; return; }
         if (!r || !r.ok) { err.textContent = (r && r.error) || t.net; return; }

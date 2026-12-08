@@ -92,3 +92,7 @@
 .paylk .pl-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #D0D5DD;border-top-color:var(--navy);animation:pl-spin .8s linear infinite;flex:0 0 auto}
 @keyframes pl-spin{to{transform:rotate(360deg)}}
 .paylk .pl-live-status .btn{margin-top:12px}
+
+/* notFound message + latest-available-period line (v4.2 backend). */
+.paylk .pl-err .pl-nf-msg{display:block;line-height:1.5}
+.paylk .pl-err .pl-latest{display:block;margin-top:6px;color:var(--text);font-weight:650;line-height:1.4}
