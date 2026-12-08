@@ -408,6 +408,14 @@
     if (payday) html += '<div class="card"><h2>' + esc(C().paydayHeading || "") + "</h2><p>" + rich(payday) + "</p></div>";
     return html;
   }
+  /* Same content as payButton's bank card, but with a secondary outlined button so it does not compete with "Send code". */
+  function bankCard(b) {
+    var url = lang() === "es" ? (cfg().paymentFormUrlEs || cfg().paymentFormUrl) : cfg().paymentFormUrl;
+    var text = (b && b.text) || C().bankStep || "";
+    return '<div class="card bank-card"><p>' + rich(text) + "</p>" +
+      (url ? '<a class="btn2 wide bank-btn" href="' + esc(url) + '">' + esc(C().openForm || "") + " →</a>" : "") +
+      (b && b.note ? '<p class="muted bank-note">' + rich(b.note) + "</p>" : "") + "</div>";
+  }
   function timeline() {
     var weekMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
     var today = nyParts(new Date());
@@ -851,7 +859,12 @@
     var title = id === "schedule" ? weeklyName() : p.title;
     var head = '<h1 class="v4-title">' + esc(title) + "</h1>" + (p.lede ? '<p class="v4-lede">' + esc(p.lede) + "</p>" : "");
     if (id === "schedule") return head + '<div id="wa-root"></div><div class="rules">' + blocks(p.blocks) + "</div>";
-    if (id === "payment") return head + '<div id="pay-lookup"></div>' + timeline() + blocks(p.blocks);
+    if (id === "payment") {
+      /* Preview: move the bank / direct-deposit block up, directly under the pay-lookup buttons; the timeline estimate goes below it. */
+      var bankBlocks = (p.blocks || []).filter(function (b) { return b && (b.type === "pay" || b.type === "bank"); });
+      var restBlocks = (p.blocks || []).filter(function (b) { return !(b && (b.type === "pay" || b.type === "bank")); });
+      return head + '<div id="pay-lookup"></div>' + bankBlocks.map(bankCard).join("") + timeline() + blocks(restBlocks);
+    }
     if (id === "pickup" && pickupApi()) return pickupApi().render();
     if (id === "pickup") return head + notices("pickup") + blocks(p.blocks);
     if (id === "pod" || id === "onboarding") return head + pudoEntry(id) + blocks(p.blocks);

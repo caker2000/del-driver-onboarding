@@ -74,3 +74,13 @@
 .paylk .pl-pill{white-space:normal;text-align:center;line-height:1.25}
 .paylk .pl-right{flex-direction:column;align-items:flex-end;gap:4px;max-width:42%}
 .paylk .pl-chev{align-self:flex-end}
+
+/* Expected-deposit line under the pay date: muted secondary text, wraps instead of overflowing on small phones. */
+.paylk .pl-eta{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+
+/* Bank / direct-deposit card, moved up under the pay-lookup buttons (preview). Outlined secondary button. */
+.bank-card{padding:12px 14px}
+.bank-card>p:first-child{font-size:15px;margin:0 0 8px}
+.bank-card .bank-btn{margin:0}
+.bank-card .bank-note{margin:8px 0 0;font-size:12.5px;line-height:1.4}
+.paylk .pl-nowrap{white-space:nowrap}

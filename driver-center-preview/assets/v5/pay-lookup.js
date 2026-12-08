@@ -20,13 +20,13 @@
       verifying: "Verifying…",
       resend: "Use a different email",
       wrong: "That code is not correct or has expired.",
-      net: "Something went wrong. Try again later.", notFound: "This email is not in our onboarding records. Please enter the email you used for onboarding.",
+      net: "Something went wrong. Try again later.", notFound: "We couldn't find this email in our records. Please send your correct email to your admin, and we'll update it within 24 hours.",
       demoBtn: "View sample history (demo)",
       verified: "Identity verified",
       hist: "Weekly Pay History",
       histLede: "Select a pay period to view your payment details.",
       keys: { current: "Current Week", last: "Last Week", previous: "Previous Week" },
-      payDate: "Pay date: ",
+      payDate: "Pay date: ", eta: "Expected deposit: ", etaNote: " (1–3 business days after processing)",
       status: { in_progress: "In progress", pending: "Pending data", available: "Available" },
       pendingMsg: "No payment data available yet.",
       progressMsg: "This week is still in progress. Amounts will appear after the period is published.",
@@ -60,13 +60,13 @@
       verifying: "Verificando…",
       resend: "Usar otro correo",
       wrong: "Ese código no es correcto o ha vencido.",
-      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "Este correo no está en nuestros registros de incorporación. Ingrese el correo que usó al registrarse.",
+      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "No encontramos este correo en nuestros registros. Envía tu correo correcto al administrador y lo actualizaremos en 24 horas.",
       demoBtn: "Ver historial de ejemplo (demo)",
       verified: "Identidad verificada",
       hist: "Historial de pago semanal",
       histLede: "Seleccione un periodo de pago para ver los detalles.",
       keys: { current: "Semana actual", last: "Semana pasada", previous: "Semana anterior" },
-      payDate: "Fecha de pago: ",
+      payDate: "Fecha de pago: ", eta: "Depósito estimado: ", etaNote: " (1–3 días hábiles después del procesamiento)",
       status: { in_progress: "En curso", pending: "Datos pendientes", available: "Disponible" },
       pendingMsg: "Aún no hay datos de pago.",
       progressMsg: "Esta semana todavía está en curso. Las cantidades aparecerán cuando se publique el periodo.",
@@ -100,13 +100,13 @@
       verifying: "正在验证…",
       resend: "换一个邮箱",
       wrong: "验证码不对或已过期。",
-      net: "出了点问题，请稍后再试。", notFound: "此邮箱不在入职登记中，请输入入职时填写的邮箱。",
+      net: "出了点问题，请稍后再试。", notFound: "我们的数据里查不到这个邮箱。请把你的正确邮箱发给管理员，我们会在 24 小时内更新。",
       demoBtn: "查看示例账单（演示）",
       verified: "身份已验证",
       hist: "每周收入记录",
       histLede: "选择一个计薪周期查看付款明细。",
       keys: { current: "本周", last: "上周", previous: "上上周" },
-      payDate: "发薪日：",
+      payDate: "发薪日：", eta: "预计到账：", etaNote: "（发薪处理后 1–3 个工作日）",
       status: { in_progress: "进行中", pending: "数据待发布", available: "已发布" },
       pendingMsg: "暂无付款数据。",
       progressMsg: "本周尚未结束。等周期发布后才会显示金额。",
@@ -180,6 +180,53 @@
       out.push({ key: keys[i], weekStart: ws, weekEnd: we, payDate: addYmd(we, 7) });
     }
     return out;
+  }
+
+  /* Expected deposit = Pay Date + 1 business day .. Pay Date + 3 business days (Mon–Fri, Sat/Sun skipped).
+     Calendar-date math on the NY pay-date string, so DST never shifts a day. */
+  function dowOf(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  }
+  function addBusinessDays(ymd, n) {
+    var cur = ymd, added = 0;
+    while (added < n) {
+      cur = addYmd(cur, 1);
+      var w = dowOf(cur);
+      if (w !== 0 && w !== 6) added++;
+    }
+    return cur;
+  }
+  function depositRange(payDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(payDate || ""))) return null;
+    return { start: addBusinessDays(payDate, 1), end: addBusinessDays(payDate, 3) };
+  }
+  /* Year appears on the end date only when the range crosses into a later year than the pay date
+     (e.g. pay date Jan 1, 2027 → Jan 4 – Jan 6, 2027; pay date Dec 31, 2027 → Jan 3 – Jan 5, 2028). */
+  function fmtDepositRange(payDate, loc) {
+    var r = depositRange(payDate);
+    if (!r) return "";
+    /* "Crosses into the next year" is measured from the pay period, which ends 7 days before the pay date
+       (e.g. period Dec 19–25, 2026 → pay date Jan 1, 2027 → Jan 4 – Jan 6, 2027). */
+    var periodEndYear = addYmd(payDate, -7).slice(0, 4);
+    var crossYear = r.end.slice(0, 4) !== periodEndYear || r.start.slice(0, 4) !== periodEndYear;
+    if (loc === "zh") {
+      var a = (+r.start.slice(5, 7)) + "月" + (+r.start.slice(8, 10)) + "日";
+      var b = (+r.end.slice(5, 7)) + "月" + (+r.end.slice(8, 10)) + "日";
+      if (r.start.slice(0, 4) !== r.end.slice(0, 4)) a = r.start.slice(0, 4) + "年" + a;
+      return a + "–" + (crossYear ? r.end.slice(0, 4) + "年" : "") + b;
+    }
+    return fmtDay(r.start, r.start.slice(0, 4) !== r.end.slice(0, 4), loc) + " – " + fmtDay(r.end, crossYear, loc);
+  }
+  function etaLine(p, t, loc) {
+    var range = fmtDepositRange(p.payDate, loc);
+    if (!range) return "";
+    /* Keep the date range and the parenthetical each in one piece so a phone wraps between them, not mid-date. */
+    var note = t.etaNote, lead = "", tail = "";
+    var m = /^(\s*[（(])(.*)([）)])\s*$/.exec(note);
+    if (m) { lead = m[1]; note = m[2]; tail = m[3]; }
+    return '<div class="pl-eta">' + esc(t.eta) + '<span class="pl-nowrap">' + esc(range) + "</span>" +
+      esc(lead) + '<span class="pl-nowrap">' + esc(note) + "</span>" + esc(tail) + "</div>";
   }
 
   function demoPeriods() {
@@ -309,6 +356,7 @@
       '<div class="pl-range">' + calIcon() + "<span>" + esc(fmtRange(p.weekStart, p.weekEnd, loc)) + "</span></div>" +
       '<div class="pl-paydate">' + esc(t.payDate + fmtDay(p.payDate, true, loc)) + "</div></div>" +
       '<div class="pl-right"><span class="pl-pill ' + (p.previewUnpublished ? "unpub" : esc(p.status)) + '">' + esc(p.previewUnpublished ? t.unpub : (t.status[p.status] || p.status)) + "</span>" + chev() + "</div></div>" +
+      etaLine(p, t, loc) +
       (open ? '<div class="pl-body">' + body + "</div>" : "") +
       "</button>";
   }
@@ -453,5 +501,5 @@
     else render();
   }
 
-  window.DEL_PAY_LOOKUP = { mount: mount };
+  window.DEL_PAY_LOOKUP = { mount: mount, _periods: allowedPeriods, _depositRange: depositRange, _fmtDepositRange: fmtDepositRange };
 })();

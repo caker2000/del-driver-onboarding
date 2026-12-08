@@ -77,7 +77,7 @@ window.DEL_CONTENT = {
         { href: "unable-to-finish.html", icon: "unable", title: "Unable to Finish Route", sub: "What to do before 10 PM" },
         { href: "returns.html", icon: "returns", title: "Package Returns", sub: "Back within 24 hours of scan-out" },
         { href: "missing.html", icon: "missing", title: "Missing / Wrong Package", sub: "Package exceptions" },
-        { href: "payment.html", icon: "payment", title: "Payment & Schedule", sub: "How you get paid" },
+        { href: "payment.html", icon: "payment", title: "Pay & Bank Info", sub: "How you get paid" },
         { href: "support.html", icon: "support", title: "Contact Driver Support", sub: "WhatsApp" }
       ]
     },
@@ -376,8 +376,8 @@ window.DEL_CONTENT = {
         ]
       },
       payment: {
-        title: "Payment & Schedule",
-        lede: "Paydays and weekly schedule",
+        title: "Pay & Bank Info",
+        lede: "Check your weekly pay and submit or update your bank details",
         blocks: [
           {
             type: "pay",
@@ -510,7 +510,7 @@ window.DEL_CONTENT = {
               { href: "finish.html", title: "End of route", sub: "Checklist when the deliveries are done" },
               { href: "returns.html", title: "Package Returns", sub: "24 hours and the $65 fine" },
               { href: "missing.html", title: "Missing / Wrong Package", sub: "Tell the manager the same day" },
-              { href: "payment.html", title: "Payment & Schedule", sub: "Direct-deposit form" },
+              { href: "payment.html", title: "Pay & Bank Info", sub: "Direct-deposit form" },
               { href: "support.html", title: "Contact Driver Support", sub: "Phone, WhatsApp, and text" }
             ]
           }
@@ -590,7 +590,7 @@ window.DEL_CONTENT = {
         { href: "unable-to-finish.html", icon: "unable", title: "No puede terminar la ruta", sub: "Qué hacer antes de las 10 p. m." },
         { href: "returns.html", icon: "returns", title: "Devolución de paquetes", sub: "Dentro de 24 horas después de salir" },
         { href: "missing.html", icon: "missing", title: "Falta un paquete o es el equivocado", sub: "Excepciones" },
-        { href: "payment.html", icon: "payment", title: "Pago y horario", sub: "Cómo le pagan" },
+        { href: "payment.html", icon: "payment", title: "Pago e información bancaria", sub: "Cómo le pagan" },
         { href: "support.html", icon: "support", title: "Soporte para conductores (Driver Support)", sub: "WhatsApp" }
       ]
     },
@@ -889,8 +889,8 @@ window.DEL_CONTENT = {
         ]
       },
       payment: {
-        title: "Pago y horario",
-        lede: "Días de pago y horario de la semana",
+        title: "Pago e información bancaria",
+        lede: "Consulta tu pago semanal y envía o actualiza tus datos bancarios",
         blocks: [
           {
             type: "pay",
@@ -1023,7 +1023,7 @@ window.DEL_CONTENT = {
               { href: "finish.html", title: "Fin de la ruta", sub: "Lista cuando terminan las entregas" },
               { href: "returns.html", title: "Devolución de paquetes", sub: "24 horas y la multa de $65" },
               { href: "missing.html", title: "Falta un paquete o es el equivocado", sub: "Avise al encargado el mismo día" },
-              { href: "payment.html", title: "Pago y horario", sub: "Formulario de depósito directo" },
+              { href: "payment.html", title: "Pago e información bancaria", sub: "Formulario de depósito directo" },
               { href: "support.html", title: "Soporte para conductores (Driver Support)", sub: "Teléfono, WhatsApp y mensaje" }
             ]
           }
@@ -1103,7 +1103,7 @@ zh: {
         { href: "unable-to-finish.html", icon: "unable", title: "路线做不完", sub: "晚上 10 点前怎么做" },
         { href: "returns.html", icon: "returns", title: "退货", sub: "出库后 24 小时内退回" },
         { href: "missing.html", icon: "missing", title: "少件或拿错包裹", sub: "异常情况" },
-        { href: "payment.html", icon: "payment", title: "工资和排班", sub: "怎么发工资" },
+        { href: "payment.html", icon: "payment", title: "工资和银行信息", sub: "怎么发工资" },
         { href: "support.html", icon: "support", title: "联系司机支持", sub: "WhatsApp" }
       ]
     },
@@ -1402,8 +1402,8 @@ zh: {
         ]
       },
       payment: {
-        title: "工资和排班",
-        lede: "发薪日和每周安排",
+        title: "工资和银行信息",
+        lede: "查看每周工资，提交或更新收款银行信息",
         blocks: [
           {
             type: "pay",
@@ -1536,7 +1536,7 @@ zh: {
               { href: "finish.html", title: "收工", sub: "派送结束后核对" },
               { href: "returns.html", title: "退货", sub: "24 小时和每件 $65" },
               { href: "missing.html", title: "少件或拿错包裹", sub: "当天告诉经理" },
-              { href: "payment.html", title: "工资和排班", sub: "直接转账表" },
+              { href: "payment.html", title: "工资和银行信息", sub: "直接转账表" },
               { href: "support.html", title: "联系司机支持", sub: "电话、WhatsApp 和短信" }
             ]
           }

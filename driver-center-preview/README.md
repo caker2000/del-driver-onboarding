@@ -20,7 +20,7 @@ Each QR points at a stable address. Editing the words does **not** change the ad
 | Delivery & POD | POD Photo Board | `/pod.html` |
 | Missing / Wrong Package | Manager Desk | `/missing.html` |
 | Unable to Finish Route | Dispatch Board | `/unable-to-finish.html` |
-| Payment & Schedule | Payment Desk | `/payment.html` |
+| Pay & Bank Info | Payment Desk | `/payment.html` |
 | Contact Driver Support | Support Board | `/support.html` |
 | End of route | After delivery | `/finish.html` |
 | Sign-off desk (opens Pickup, where you count, sign, and get the exit code) | Sign-off Desk | `/signoff.html` |
