@@ -18,7 +18,7 @@
       verifying: "Verifying…",
       resend: "Use a different email",
       wrong: "That code is not correct or has expired.",
-      net: "Something went wrong. Try again later.", notFound: "We couldn't find any pay records for this email yet. If you just finished onboarding and submitting your bank info, the system needs some time to update, and you'll be able to check here once your first paycheck has been issued. If you've already been paid and still can't find anything, please send your correct email to your admin, and we'll update it within 24 hours.", latestPeriod: "Latest available pay period: ",
+      net: "Something went wrong. Try again later.", nfTitle: "No Pay Statement Available Yet", nfP1: "If you are a new driver, please wait until your first pay statement is published.", nfP2: "If you have already worked during the available pay period but cannot access your statement, please contact Driver Support via WhatsApp.", latestPeriod: "Latest Available Pay Period: ",
       verified: "Identity verified",
       hist: "Weekly Pay History",
       histLede: "Select a pay period to view your payment details.",
@@ -54,7 +54,7 @@
       verifying: "Verificando…",
       resend: "Usar otro correo",
       wrong: "Ese código no es correcto o ha vencido.",
-      net: "Algo salió mal. Inténtelo de nuevo más tarde.", notFound: "Por ahora no encontramos registros de pago para este correo. Si acabas de completar tu incorporación y enviar tus datos bancarios, el sistema necesita algo de tiempo para actualizarse, y podrás consultarlo aquí cuando se haya emitido tu primer pago. Si ya recibiste un pago y aun así no aparece nada, envía tu correo correcto al administrador y lo actualizaremos en 24 horas.", latestPeriod: "Último periodo de pago disponible: ",
+      net: "Algo salió mal. Inténtelo de nuevo más tarde.", nfTitle: "Aún no hay estado de pago disponible", nfP1: "Si eres un conductor nuevo, espera a que se publique tu primer estado de pago.", nfP2: "Si ya trabajaste durante el periodo de pago disponible pero no puedes ver tu estado de pago, comunícate con el soporte para conductores por WhatsApp.", latestPeriod: "Último periodo de pago disponible: ",
       verified: "Identidad verificada",
       hist: "Historial de pago semanal",
       histLede: "Seleccione un periodo de pago para ver los detalles.",
@@ -90,7 +90,7 @@
       verifying: "正在验证…",
       resend: "换一个邮箱",
       wrong: "验证码不对或已过期。",
-      net: "出了点问题，请稍后再试。", notFound: "暂时查不到这个邮箱的工资记录。如果你刚完成入职和银行信息填写，系统更新需要一些时间，你的第一笔工资发放后就能在这里查到。如果你已经领过工资还是查不到，请把正确的邮箱发给管理员，我们会在 24 小时内更新。", latestPeriod: "目前可查询的最新账期：",
+      net: "出了点问题，请稍后再试。", nfTitle: "暂无工资账单", nfP1: "如果你是新司机，请等待你的第一份工资账单发布。", nfP2: "如果你在可查询的账期内已经跑过单，但仍然查不到账单，请通过 WhatsApp 联系司机客服。", latestPeriod: "目前可查询的最新账期：",
       verified: "身份已验证",
       hist: "每周收入记录",
       histLede: "选择一个计薪周期查看付款明细。",
@@ -262,7 +262,23 @@
       esc(lead) + '<span class="pl-nowrap">' + esc(note) + "</span>" + esc(tail) + "</div>";
   }
 
-  /* notFound message (Caker pt226u) + optional "latest available pay period" line from the backend (v4.2).
+  var WA_GLYPH = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#fff" transform="translate(3.6 3.6) scale(0.7)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
+  var WA_ARROW = '<svg class="wa-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  /* Same WhatsApp driver-support button as the home page (same markup/classes, same link from DEL_CONFIG.support.whatsapp). */
+  function waSupportButton() {
+    var wa = (((window.DEL_CONFIG || {}).support || {}).whatsapp) || "";
+    if (!wa) return "";
+    var t = {
+      en: ["Contact Driver Support", "Chat with us on WhatsApp"],
+      es: ["Contactar soporte para conductores", "Chatea con nosotros por WhatsApp"],
+      zh: ["联系司机客服", "在 WhatsApp 上和我们聊天"]
+    }[lang] || ["Contact Driver Support", "Chat with us on WhatsApp"];
+    return '<a class="wa-full wa-support pl-nf-wa" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="wa-txt"><span class="wa-head"><span class="wa-ic">' + WA_GLYPH + '</span><b>' + esc(t[0]) + '</b>' + WA_ARROW + '</span>' +
+      '<small>' + esc(t[1]) + '</small></span></a>';
+  }
+
+  /* notFound state (Caker 22:55 ET) + optional "latest available pay period" line from the backend (v4.2).
      The line is shown only when the backend sends a valid latestPeriod {start, end}. */
   function latestPeriodText(lp, t, loc) {
     if (!lp || typeof lp !== "object") return "";
@@ -281,8 +297,12 @@
   function showNotFound(err, t, lp) {
     var loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
     var line = latestPeriodText(lp, t, loc);
-    err.innerHTML = '<span class="pl-nf-msg">' + esc(t.notFound) + "</span>" +
-      (line ? '<span class="pl-latest">' + esc(line) + "</span>" : "");
+    err.classList.add("is-nf");
+    err.innerHTML = '<span class="pl-nf-title">' + esc(t.nfTitle) + "</span>" +
+      '<span class="pl-nf-p">' + esc(t.nfP1) + "</span>" +
+      '<span class="pl-nf-p">' + esc(t.nfP2) + "</span>" +
+      (line ? '<span class="pl-latest">' + esc(line) + "</span>" : "") +
+      waSupportButton();
   }
 
   function api(body) {
@@ -546,7 +566,7 @@
       var emailEl = document.getElementById("pl-email");
       var err = document.getElementById("pl-e1");
       var d = (emailEl && emailEl.value || "").trim();
-      err.textContent = ""; loginMsg = "";
+      err.textContent = ""; err.classList.remove("is-nf"); loginMsg = "";
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d)) { err.textContent = t.bad; return; }
       send.disabled = true; send.textContent = t.sending;
       api({ action: "request", email: d }).then(function (r) {

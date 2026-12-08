@@ -93,6 +93,9 @@
 @keyframes pl-spin{to{transform:rotate(360deg)}}
 .paylk .pl-live-status .btn{margin-top:12px}
 
-/* notFound message + latest-available-period line (v4.2 backend). */
-.paylk .pl-err .pl-nf-msg{display:block;line-height:1.5}
-.paylk .pl-err .pl-latest{display:block;margin-top:6px;color:var(--text);font-weight:650;line-height:1.4}
+/* notFound state (Caker 22:55 ET): title, two paragraphs, optional latest-available-period line, WhatsApp support button. */
+.paylk .pl-err.is-nf{color:var(--text);margin-top:12px}
+.paylk .pl-err .pl-nf-title{display:block;font-size:17px;font-weight:750;line-height:1.3;color:var(--text);margin:0 0 6px}
+.paylk .pl-err .pl-nf-p{display:block;font-size:14px;line-height:1.5;color:var(--text);margin:0 0 6px}
+.paylk .pl-err .pl-latest{display:block;margin-top:8px;font-size:14px;color:var(--text);font-weight:650;line-height:1.4}
+.paylk .pl-err .pl-nf-wa{margin:12px 0 0;width:100%;box-sizing:border-box}
