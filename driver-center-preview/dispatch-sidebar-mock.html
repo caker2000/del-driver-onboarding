@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --blue:#1a56db; --blue2:#e8f0fe; --line:#e3e8ef; --ink:#1f2937; --mute:#6b7280; --amber:#b45309; --amberbg:#fff7e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:#fff; }
+  .wrap { padding:10px; }
+  .head { background:var(--blue); color:#fff; border-radius:10px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .head h1 { font-size:15px; margin:0; font-weight:700; }
+  .btn { border:1px solid var(--line); background:#fff; color:var(--blue); border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .head .btn { border-color:#fff; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .card { border:1px solid var(--line); border-radius:9px; padding:7px 8px; background:#fff; }
+  .card .k { font-size:11px; color:var(--mute); }
+  .card .v { font-size:17px; font-weight:700; margin-top:2px; }
+  .card.warn { background:var(--amberbg); border-color:#fde2b3; }
+  .card.warn .v { color:var(--amber); }
+  .bar { height:8px; background:#eef2f7; border-radius:6px; overflow:hidden; margin-top:8px; }
+  .bar > i { display:block; height:100%; background:var(--blue); width:0; transition:width .3s; }
+  .meta { display:flex; justify-content:space-between; color:var(--mute); font-size:11px; margin-top:4px; }
+  .note { background:var(--blue2); color:#1e3a8a; border-radius:8px; padding:6px 8px; font-size:11.5px; margin-top:8px; }
+  .search { width:100%; border:1px solid var(--line); border-radius:8px; padding:7px 9px; margin-top:8px; font-size:13px; }
+  .listhead { display:flex; justify-content:space-between; color:var(--mute); font-size:11px; padding:8px 4px 4px; border-bottom:1px solid var(--line); }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:7px 4px; border-bottom:1px solid #f1f4f8; }
+  .row .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+  .row .vol { font-variant-numeric:tabular-nums; color:var(--blue); font-weight:700; }
+  .empty { text-align:center; color:var(--mute); padding:22px 8px; }
+  .empty b { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
+  details { margin-top:10px; border:1px solid #fde2b3; border-radius:9px; background:var(--amberbg); }
+  summary { cursor:pointer; padding:8px 10px; font-weight:700; color:var(--amber); list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  .pend { background:#fff; border-top:1px solid #fde2b3; padding:8px 10px; }
+  .pend .l { color:var(--mute); font-size:11px; }
+  .pend .t { font-weight:600; }
+  .pend .acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .pend select { width:100%; margin-top:6px; padding:5px; border:1px solid var(--line); border-radius:6px; }
+  .badge { display:inline-block; font-size:10px; background:#eef2f7; color:var(--mute); border-radius:6px; padding:1px 6px; margin-left:4px; }
+  .err { background:#fdecec; color:#9b1c1c; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; display:none; }
+  .foot { color:var(--mute); font-size:11px; margin-top:10px; text-align:center; }
+  .small { font-size:11px; color:var(--mute); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>Available Drivers</h1><button class="btn" id="refresh" title="Sync from left sheet">↻ Refresh</button></div>
+
+  <div class="grid">
+    <div class="card"><div class="k">Assignment Date</div><div class="v" id="sDate">—</div></div>
+    <div class="card"><div class="k">Available Drivers</div><div class="v" id="sAvail">—</div></div>
+    <div class="card"><div class="k">Expected Volume</div><div class="v" id="sVol">—</div></div>
+    <div class="card warn"><div class="k">Unassigned</div><div class="v" id="sUn">—</div></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="meta"><span id="sProg">0 / 0 assigned</span><span>Last Synced <b id="sSync">—</b></span></div>
+  <div class="err" id="err"></div>
+
+  <input class="search" id="q" placeholder="Search driver…" autocomplete="off">
+  <div class="listhead"><span>Driver Name</span><span>Expected Volume</span></div>
+  <div id="list"><div class="empty">Loading…</div></div>
+
+  <details id="pendBox" style="display:none">
+    <summary id="pendSum">Needs Matching</summary>
+    <div id="pendList"></div>
+  </details>
+
+  <div class="note">This panel only reads the route sheet on the left. No auto-assignment.</div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>window.MOCK_RUN=parent.MOCK_RUN;</script>
+<script>
+var RUN = (window.google && google.script && google.script.run) ? function () { return google.script.run; } : function () { return window.MOCK_RUN(); };
+var state = { data:null, busy:false, timer:null, roster:null, openSel:{} };
+var POLL_MS = 5000;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+function showErr(m) { var e = $('err'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
+
+function load(force) {
+  if (state.busy) return;               // never overlap requests
+  state.busy = true; $('refresh').disabled = true;
+  RUN().withSuccessHandler(function (d) { state.busy = false; $('refresh').disabled = false; showErr(''); state.data = d; render(); })
+       .withFailureHandler(function (e) { state.busy = false; $('refresh').disabled = false; showErr('Sync failed: ' + (e && e.message || e)); })
+       .getDispatchData(!!force);
+}
+
+function render() {
+  var d = state.data; if (!d) return;
+  $('sSync').textContent = d.syncedAt || '—';
+  $('sDate').textContent = d.date ? d.date.replace(/-/g, '/') : '—';
+  var s = d.stats;
+  if (d.state !== 'ok') {
+    $('sAvail').textContent = '—'; $('sVol').textContent = '—'; $('sUn').textContent = '—';
+    $('bar').style.width = '0'; $('sProg').textContent = '';
+    var msg = { no_schedule:['No Schedule Data', 'No weekly schedule submissions were found for this date.'],
+      no_date:['No Assignment Date', 'Could not read the date from the route sheet title (row 1).'],
+      no_summary:['Route sheet not found', 'Open the route assignment tab and refresh.'],
+      roster_error:['Driver roster unavailable', d.error || ''] }[d.state] || ['No Schedule Data', ''];
+    $('list').innerHTML = '<div class="empty"><b>' + esc(msg[0]) + '</b>' + esc(msg[1]) + '</div>';
+    renderPending(d);
+    return;
+  }
+  $('sAvail').textContent = fmt(s.available);
+  $('sVol').textContent = fmt(s.expectedVolume) + ' pcs';
+  $('sUn').textContent = fmt(s.unassigned);
+  $('bar').style.width = Math.round(s.progress * 100) + '%';
+  $('sProg').textContent = s.assigned + ' / ' + s.available + ' assigned (' + Math.round(s.progress * 100) + '%)';
+  renderList();
+  renderPending(d);
+  var f = [];
+  if (d.tempDrivers && d.tempDrivers.length) f.push(d.tempDrivers.length + ' temp/not-in-schedule driver(s) on routes');
+  if (d.unparsed && d.unparsed.length) f.push(d.unparsed.length + ' unreadable volume answer(s) not counted');
+  $('foot').textContent = f.join(' · ');
+}
+
+function renderList() {
+  var d = state.data; if (!d || d.state !== 'ok') return;
+  var q = $('q').value.trim().toLowerCase();
+  var rows = d.list.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; });
+  if (!d.list.length) { $('list').innerHTML = '<div class="empty"><b>All Available Drivers Assigned</b>Every driver who is available today is on a route.</div>'; return; }
+  if (!rows.length) { $('list').innerHTML = '<div class="empty">No driver matches “' + esc(q) + '”.</div>'; return; }
+  $('list').innerHTML = rows.map(function (r) { return '<div class="row"><span class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="vol">' + fmt(r.vol) + '</span></div>'; }).join('');
+}
+
+function renderPending(d) {
+  var p = d.pending || [];
+  var box = $('pendBox');
+  if (!p.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  $('pendSum').textContent = 'Needs Matching (' + p.length + ' · ' + fmt(d.stats ? d.stats.pendingVolume : 0) + ' pcs, not counted above)';
+  $('pendList').innerHTML = p.map(function (x) {
+    var sug = x.suggestions && x.suggestions.length ? x.suggestions[0] : '';
+    var acts = d.admin
+      ? '<div class="acts">' + (sug ? '<button class="btn" data-a="confirm" data-t="' + x.token + '" data-n="' + esc(sug) + '">Confirm Match</button>' : '') +
+        '<button class="btn" data-a="select" data-t="' + x.token + '">Select Another Driver</button>' +
+        '<button class="btn" data-a="later" data-t="' + x.token + '">Review Later</button></div>' +
+        (state.openSel[x.token] ? selHtml(x.token) : '')
+      : '<div class="small" style="margin-top:4px">Only dispatch admins can confirm.</div>';
+    return '<div class="pend"><div class="l">Submitted Name</div><div class="t">' + esc(x.subName) + (x.later ? '<span class="badge">Review later</span>' : '') + '</div>' +
+      '<div class="l">Phone · Expected Volume</div><div>' + esc(x.subPhone || '—') + ' · <b>' + fmt(x.vol) + '</b></div>' +
+      '<div class="l">Suggested Driver</div><div>' + esc(sug || '—') + '</div>' +
+      '<div class="l">Match Reason</div><div class="small">' + esc(x.reason) + '</div>' + acts + '</div>';
+  }).join('');
+}
+function selHtml(tok) {
+  var opts = (state.roster || []).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+  return '<select id="sel_' + tok + '"><option value="">— pick a driver —</option>' + opts + '</select>' +
+    '<div class="acts"><button class="btn" data-a="pick" data-t="' + tok + '">Save</button><button class="btn" data-a="cancel" data-t="' + tok + '">Cancel</button></div>';
+}
+
+function decide(tok, name, decision) {
+  if (state.busy) return;
+  state.busy = true;
+  RUN().withSuccessHandler(function (d) { state.busy = false; delete state.openSel[tok]; state.data = d; render(); })
+       .withFailureHandler(function (e) { state.busy = false; showErr(e && e.message || String(e)); })
+       .decideMatch(tok, state.data.date, name, decision);
+}
+
+$('pendList').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  var a = b.getAttribute('data-a'), t = b.getAttribute('data-t');
+  if (a === 'confirm') decide(t, b.getAttribute('data-n'), 'confirmed');
+  else if (a === 'later') decide(t, '', 'later');
+  else if (a === 'cancel') { delete state.openSel[t]; renderPending(state.data); }
+  else if (a === 'pick') { var v = $('sel_' + t).value; if (!v) return showErr('Pick a driver first.'); decide(t, v, 'confirmed'); }
+  else if (a === 'select') {
+    state.openSel[t] = true;
+    if (state.roster) return renderPending(state.data);
+    RUN().withSuccessHandler(function (r) { state.roster = r; renderPending(state.data); }).withFailureHandler(function (e) { showErr(String(e && e.message || e)); }).getRosterNames();
+  }
+});
+$('q').addEventListener('input', renderList);
+$('refresh').addEventListener('click', function () { load(true); });
+
+// Poll every 5 s only while the sidebar is visible; pause while an admin is picking a driver.
+function schedule() {
+  clearTimeout(state.timer);
+  state.timer = setTimeout(function () {
+    if (document.visibilityState === 'visible' && !Object.keys(state.openSel).length) load(false);
+    schedule();
+  }, POLL_MS);
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(false); });
+load(true); schedule();
+</script>
+</body>
+</html>

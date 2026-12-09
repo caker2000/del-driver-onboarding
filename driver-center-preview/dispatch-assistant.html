@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEL Dispatch Assistant — mock preview (fake data)</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;font:14px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f5f9;color:#1f2937}
+.banner{background:#c81e1e;color:#fff;padding:8px 14px;font-weight:700;text-align:center}
+.wrap{display:flex;gap:16px;padding:16px;flex-wrap:wrap;justify-content:center}
+.sheet{background:#fff;border:1px solid #dfe3ea;border-radius:8px;padding:12px;min-width:320px;max-width:520px;flex:1}
+.sheet h2{font-size:15px;margin:0 0 4px}.sheet .d{float:right;font-weight:700}
+table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border:1px solid #e3e8ef;padding:4px 6px}th{background:#fdf6d8}
+td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font:inherit;padding:3px}
+.side{width:300px;height:760px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;overflow:hidden}
+.side iframe{width:300px;height:100%;border:0}.hint{color:#6b7280;font-size:12px;margin-top:8px}
+</style></head><body>
+<div class="banner">MOCK PREVIEW — FAKE DATA ONLY · not connected to any sheet</div>
+<div class="wrap">
+ <div class="sheet"><h2>Driver Route Assignment Summary <span class="d">2026/12/10</span></h2>
+  <div class="hint">Type or pick a driver in NAME (like the real dropdown). The panel on the right updates within 5 seconds, or press Refresh.</div>
+  <table><tr><th>route</th><th>NAME</th></tr><tr><td class="r">1A</td><td><input list="drv" data-i="0" placeholder="NAME"></td></tr><tr><td class="r">1B</td><td><input list="drv" data-i="1" placeholder="NAME"></td></tr><tr><td class="r">1C</td><td><input list="drv" data-i="2" placeholder="NAME"></td></tr><tr><td class="r">1D</td><td><input list="drv" data-i="3" placeholder="NAME"></td></tr><tr><td class="r">1E</td><td><input list="drv" data-i="4" placeholder="NAME"></td></tr><tr><td class="r">2A</td><td><input list="drv" data-i="5" placeholder="NAME"></td></tr><tr><td class="r">2B</td><td><input list="drv" data-i="6" placeholder="NAME"></td></tr><tr><td class="r">2C</td><td><input list="drv" data-i="7" placeholder="NAME"></td></tr><tr><td class="r">2D</td><td><input list="drv" data-i="8" placeholder="NAME"></td></tr><tr><td class="r">2E</td><td><input list="drv" data-i="9" placeholder="NAME"></td></tr></table>
+  <datalist id="drv"></datalist>
+  <div class="hint">Try: assign Avery Stone to two routes · type a temp name · clear a name · confirm “Jordan Cole” under Needs Matching.</div>
+ </div>
+ <div class="side"><iframe src="dispatch-sidebar-mock.html" title="Dispatch Assistant sidebar"></iframe></div>
+</div>
+<script>
+// ===================================================================
+// DEL Dispatch · Driver Matching Engine (shared by the Dispatch sidebar
+// and the Weekly Schedule Database backend). Pure functions, no I/O.
+// Priorities (Caker 2026-12-09):
+//   P1 phone (normalized) — unique roster name and no identity conflict → match
+//   P2 confirmed alias (Match_Review, same name+phone) → match; re-review if
+//      the phone changed or the roster name became ambiguous
+//   P3 exact normalized name — unique on roster and no phone conflict → match
+//   P4 fuzzy name — SUGGEST ONLY, never binds
+//   else → Needs Matching
+// The roster is never modified; matched rows always show the roster name.
+// ===================================================================
+
+var ENGINE_VERSION = '2026-12-09.1';
+
+function eNormPhone(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s || /[A-Za-z]/.test(s)) return '';
+  var d = s.replace(/\D/g, '');
+  if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
+  if (d.length !== 10 || /^[01]/.test(d)) return '';
+  return d;
+}
+
+function eNormName(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/^\s*sh\s*-\s*/, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function eTokens(s) { var n = eNormName(s); return n ? n.split(' ').filter(function (t) { return t.length >= 2; }) : []; }
+function eLooksLikeName(s) { var n = eNormName(s); return n.length >= 2 && !/\d{3}/.test(String(s || '')); }
+
+function eMaskPhone(p) { var d = eNormPhone(p) || String(p || '').replace(/\D/g, ''); return d.length >= 4 ? '***-***-' + d.slice(-4) : '—'; }
+
+// Volume: 0=off, 100+/150+/200+ and legacy 50/100/150/200. Blank → null (no answer).
+// Unparseable text → { bad: true }.
+function eParseVolume(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return isFinite(v) && v >= 0 ? { vol: v } : { bad: true, raw: String(v) };
+  var s = String(v).replace(/➕/g, '+').trim();
+  if (!s) return null;
+  var m = /^(\d{1,3})\s*\+?(\s|$|[—–-])/.exec(s + ' ');
+  if (m) {
+    var n = parseInt(m[1], 10);
+    if (n === 0) return { vol: 0 };
+    if ([50, 100, 150, 200].indexOf(n) >= 0) return { vol: n };
+  }
+  return { bad: true, raw: s };
+}
+
+function eLev(a, b) {
+  if (a === b) return 0;
+  var m = a.length, n = b.length, prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur = [i];
+    for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function eTokEq(a, b) {
+  if (a === b) return true;
+  var s = a.length <= b.length ? a : b, l = s === a ? b : a;
+  if (s.length >= 3 && l.indexOf(s) === 0) return true;                 // Chris / Christopher
+  if (s.length >= 4 && eLev(a, b) <= (s.length >= 7 ? 2 : 1)) return true; // light misspelling
+  return false;
+}
+// Loose overlap (same rule family as the old nameMatches_): any token in common.
+function eLooseName(a, b) {
+  var x = eTokens(a), y = eTokens(b);
+  for (var i = 0; i < x.length; i++) for (var j = 0; j < y.length; j++) if (eTokEq(x[i], y[j])) return true;
+  return false;
+}
+// Fuzzy score 0..1: shared tokens / tokens of the SHORTER name, with a penalty
+// when only one short token is shared. Order-independent.
+function eFuzzy(a, b) {
+  var x = eTokens(a), y = eTokens(b);
+  if (!x.length || !y.length) return 0;
+  var used = {}, hit = 0;
+  x.forEach(function (t) {
+    for (var j = 0; j < y.length; j++) if (!used[j] && eTokEq(t, y[j])) { used[j] = true; hit++; return; }
+  });
+  var shorter = Math.min(x.length, y.length);
+  var score = hit / shorter;
+  if (hit < 2 && shorter >= 2) score = score * 0.5;     // one shared token of two+ is weak
+  if (hit === 1 && shorter === 1) score = 0.6;          // single-word name ("Isaiah", "axel")
+  return Math.round(score * 100) / 100;
+}
+
+// Roster → index. rows: [{name, phone}] (Drivers tab, header removed).
+function eBuildRoster(rows) {
+  var byPhone = {}, byName = {}, names = {};
+  rows.forEach(function (r) {
+    var name = String(r.name || '').replace(/\s+/g, ' ').trim();
+    var nn = eNormName(name);
+    if (!nn) return;
+    var p = eNormPhone(r.phone);
+    if (!names[nn]) names[nn] = { name: name, norm: nn, phones: {} };
+    if (p) names[nn].phones[p] = true;
+    if (p) { byPhone[p] = byPhone[p] || {}; byPhone[p][nn] = true; }
+    byName[nn] = byName[nn] || {};
+    if (p) byName[nn][p] = true;
+  });
+  // Person groups: roster names that share a phone are treated as one person
+  // for de-duplication and "assigned" checks (e.g. "Pat Lee" / "Pat Andrew Lee").
+  var parent = {};
+  var find = function (x) { while (parent[x] && parent[x] !== x) x = parent[x]; return x; };
+  Object.keys(names).forEach(function (n) { parent[n] = n; });
+  Object.keys(byPhone).forEach(function (p) {
+    var ns = Object.keys(byPhone[p]);
+    for (var i = 1; i < ns.length; i++) { var a = find(ns[0]), b = find(ns[i]); if (a !== b) parent[b] = a; }
+  });
+  var person = {};
+  Object.keys(names).forEach(function (n) { person[n] = find(n); });
+  return { byPhone: byPhone, byName: byName, names: names, person: person };
+}
+function ePersonOf(R, rosterOrTyped) { var k = eNormName(rosterOrTyped); return (R.person && R.person[k]) || k; }
+function eRosterName(R, nn) { return R.names[nn] ? R.names[nn].name : ''; }
+
+// Aliases: [{name, phone, rosterName}] confirmed in Match_Review (latest wins).
+function eBuildAliases(list) {
+  var out = {};
+  (list || []).forEach(function (a) {
+    var k = eNormName(a.name) + '|' + eNormPhone(a.phone);
+    out[k] = a.rosterName;
+    out['N|' + eNormName(a.name)] = out['N|' + eNormName(a.name)] || [];
+    out['N|' + eNormName(a.name)].push({ phone: eNormPhone(a.phone), rosterName: a.rosterName });
+  });
+  return out;
+}
+
+// → { status: 'matched'|'needs', rosterName, rule, category, reason, suggestions:[{name,score}] }
+// category (for reports): matched | alias | phone_only | name_only | fuzzy | none
+function eMatch(R, A, subName, subPhone) {
+  var phone = eNormPhone(subPhone), nn = eNormName(subName), aliasKey = nn + '|' + phone;
+  var res = { status: 'needs', rosterName: '', rule: '', category: 'none', reason: '', suggestions: [] };
+  var phoneNames = phone && R.byPhone[phone] ? Object.keys(R.byPhone[phone]) : [];
+  var exactOther = nn && R.names[nn] && phoneNames.indexOf(nn) < 0 ? nn : '';
+  // P1 phone. Several roster names on one phone: use the one that is exact or the
+  // only one loosely compatible with the submitted name.
+  if (phoneNames.length > 1) {
+    var ex = phoneNames.indexOf(nn) >= 0 ? [nn] : phoneNames.filter(function (n) { return eLooseName(subName, R.names[n].name); });
+    if (ex.length === 1) phoneNames = ex;
+  }
+  if (phoneNames.length === 1) {
+    var pn = phoneNames[0];
+    var compatible = !eLooksLikeName(subName) || nn === pn || eLooseName(subName, R.names[pn].name);
+    if (compatible && !exactOther) {
+      return { status: 'matched', rosterName: eRosterName(R, pn), rule: 'P1 phone', category: 'matched', reason: 'Phone match', suggestions: [] };
+    }
+    res.category = 'phone_only';
+    res.reason = exactOther ? 'Phone belongs to ' + eRosterName(R, pn) + ', name is another roster driver' : 'Phone matches ' + eRosterName(R, pn) + ', name differs';
+    res.suggestions = [{ name: eRosterName(R, pn), score: 1, why: 'phone' }];
+    if (exactOther) res.suggestions.push({ name: eRosterName(R, exactOther), score: 1, why: 'exact name' });
+  } else if (phoneNames.length > 1) {
+    res.category = 'phone_only';
+    res.reason = 'Phone shared by ' + phoneNames.length + ' roster names';
+    res.suggestions = phoneNames.map(function (n) { return { name: eRosterName(R, n), score: eFuzzy(subName, R.names[n].name), why: 'phone' }; })
+      .sort(function (a, b) { return b.score - a.score; });
+  }
+  // P2 confirmed alias (exact same submitted name + phone)
+  if (A && phone && A[aliasKey]) {
+    var target = eNormName(A[aliasKey]);
+    if (R.names[target]) return { status: 'matched', rosterName: eRosterName(R, target), rule: 'P2 alias', category: 'alias', reason: 'Confirmed alias', suggestions: [] };
+    res.reason = 'Confirmed alias points to a name no longer on the roster';
+  } else if (A && nn && A['N|' + nn] && !res.suggestions.length) {
+    // alias known for this name but the phone changed → re-review, suggest the old target
+    A['N|' + nn].forEach(function (x) { res.suggestions.push({ name: x.rosterName, score: 0.9, why: 'alias (phone changed)' }); });
+    res.reason = 'Alias confirmed earlier with a different phone';
+  }
+  if (res.category === 'phone_only') return res;
+  // P3 exact normalized name
+  if (nn && R.names[nn]) {
+    var phonesOfName = Object.keys(R.byName[nn] || {});
+    var phoneTaken = phone && phoneNames.length && phoneNames.indexOf(nn) < 0;
+    var dupName = phonesOfName.length > 1;
+    if (!phoneTaken && !dupName) {
+      return { status: 'matched', rosterName: eRosterName(R, nn), rule: 'P3 exact name', category: 'name_only', reason: phone ? 'Name match, phone differs' : 'Name match', suggestions: [] };
+    }
+    res.category = 'name_only';
+    res.reason = dupName ? 'Roster has this name with ' + phonesOfName.length + ' phones' : 'Name match but phone belongs to another driver';
+    res.suggestions.push({ name: eRosterName(R, nn), score: 1, why: 'exact name' });
+    return res;
+  }
+  // P4 fuzzy (suggest only)
+  if (eLooksLikeName(subName)) {
+    var c = [];
+    Object.keys(R.names).forEach(function (k) {
+      var s = eFuzzy(subName, R.names[k].name);
+      if (s >= 0.6) c.push({ name: R.names[k].name, score: s, why: 'fuzzy' });
+    });
+    c.sort(function (a, b) { return b.score - a.score || (a.name < b.name ? -1 : 1); });
+    if (c.length) {
+      res.category = res.category === 'none' ? 'fuzzy' : res.category;
+      res.suggestions = res.suggestions.concat(c.slice(0, 3));
+      res.reason = res.reason || (c.length === 1 ? 'Similar name: ' + c[0].name : c.length + ' similar names');
+      return res;
+    }
+  }
+  res.reason = res.reason || (eLooksLikeName(subName) ? 'Name and phone not on roster' : 'No usable name; phone not on roster');
+  return res;
+}
+
+// ---- Schedule for one date -------------------------------------------------
+// subs: [{ts:Number(ms), name, phone, value}] — every submission that has the date column.
+// assignedNames: raw NAME cells from the route sheet.
+// Returns stats + lists. Matched drivers are de-duplicated by roster name:
+// the LATEST submission with a non-blank answer for the date wins.
+function eDaySchedule(R, A, subs, assignedNames) {
+  var latestByDriver = {}, pendingByKey = {}, bad = [], answered = 0;
+  subs.forEach(function (s) {
+    var pv = eParseVolume(s.value);
+    if (pv === null) return;
+    answered++;
+    if (pv.bad) { bad.push({ name: s.name, phone: eMaskPhone(s.phone), raw: pv.raw }); return; }
+    var m = eMatch(R, A, s.name, s.phone);
+    if (m.status === 'matched') {
+      var k = ePersonOf(R, m.rosterName), cur = latestByDriver[k];
+      if (!cur || s.ts >= cur.ts) latestByDriver[k] = { ts: s.ts, name: m.rosterName, vol: pv.vol, rule: m.rule };
+    } else {
+      var pk = eNormName(s.name) + '|' + (eNormPhone(s.phone) || String(s.phone || ''));
+      var cp = pendingByKey[pk];
+      if (!cp || s.ts >= cp.ts) pendingByKey[pk] = { ts: s.ts, subName: String(s.name || '').trim(), subPhone: eMaskPhone(s.phone), phoneKey: eNormPhone(s.phone),
+        vol: pv.vol, reason: m.reason, category: m.category, suggestions: m.suggestions };
+    }
+  });
+  var assigned = {}, assignedRaw = {};
+  (assignedNames || []).forEach(function (n) { var k = ePersonOf(R, n); if (k) { assigned[k] = true; assignedRaw[k] = String(n).trim(); } });
+  var available = [], unassigned = [], totalVol = 0;
+  Object.keys(latestByDriver).forEach(function (k) {
+    var d = latestByDriver[k];
+    if (!(d.vol > 0)) return;
+    available.push(d); totalVol += d.vol;
+    if (!assigned[k]) unassigned.push({ name: d.name, vol: d.vol });
+  });
+  unassigned.sort(function (a, b) { return b.vol - a.vol || (a.name < b.name ? -1 : 1); });
+  var pending = Object.keys(pendingByKey).map(function (k) { return pendingByKey[k]; })
+    .filter(function (p) { return p.vol > 0; })
+    .sort(function (a, b) { return b.vol - a.vol; });
+  var schedNames = {};
+  Object.keys(latestByDriver).forEach(function (k) { schedNames[k] = true; });
+  var temp = Object.keys(assigned).filter(function (k) { return !schedNames[k]; }).map(function (k) { return assignedRaw[k]; });
+  return {
+    hasData: answered > 0,
+    available: available.length,
+    expectedVolume: totalVol,
+    unassigned: unassigned.length,
+    assignedAvailable: available.length - unassigned.length,
+    progress: available.length ? (available.length - unassigned.length) / available.length : 0,
+    list: unassigned,
+    pending: pending,
+    pendingCount: pending.length,
+    pendingVolume: pending.reduce(function (s, p) { return s + p.vol; }, 0),
+    tempDrivers: temp,
+    unparsed: bad
+  };
+}
+
+// ---- Dates -------------------------------------------------------------------
+// Title cell, e.g. "Driver Route Assignment Summary _ batch16426   2026/12/10" or "… 12/02/2026".
+function eParseAssignmentDate(text) {
+  var s = String(text || '');
+  var m = /(20\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/.exec(s);
+  if (m) return eIso(+m[1], +m[2], +m[3]);
+  m = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})/.exec(s);
+  if (m) return eIso(+m[3], +m[1], +m[2]);
+  return '';
+}
+function eIso(y, mo, d) {
+  if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return '';
+  return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
+// Weekly tab names "12/07-12/13", "11/30-12/6"; the header row has MM/DD columns.
+function eHeaderMatchesDate(h, iso) {
+  var p = iso.split('-'), s = String(h == null ? '' : h).trim();
+  var m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(s);
+  return !!m && +m[1] === +p[1] && +m[2] === +p[2];
+}
+function eIsWeeklyTabName(n) { return /^\d{1,2}\/\d{1,2}-\d{1,2}\/\d{1,2}(\s*\(\d+\))?$/.test(String(n || '').trim()); }
+
+if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eNormName: eNormName, eParseVolume: eParseVolume, eFuzzy: eFuzzy,
+  eBuildRoster: eBuildRoster, eBuildAliases: eBuildAliases, eMatch: eMatch, eDaySchedule: eDaySchedule, eParseAssignmentDate: eParseAssignmentDate,
+  eHeaderMatchesDate: eHeaderMatchesDate, eIsWeeklyTabName: eIsWeeklyTabName, eMaskPhone: eMaskPhone, ePersonOf: ePersonOf, eLooseName: eLooseName };
+
+</script>
+<script>
+// FAKE data only — mock of google.script.run for the static preview.
+(function () {
+  var roster = [
+    ['Avery Stone','5550100001'],['Blake Rivers','5550100002'],['Casey Morgan','5550100003'],['Devon Hart','5550100004'],
+    ['Emery Lane','5550100005'],['Finley Brooks','5550100006'],['Gray Ellis','5550100007'],['Harper Quinn','5550100008'],
+    ['Jordan Marie Reyes Cole','5550100009'],['Kendall Fox','5550100010'],['Logan Pierce','5550100011'],['Morgan Shaw','5550100012']
+  ].map(function (r) { return { name: r[0], phone: r[1] }; });
+  var t = 0, S = function (n, p, v) { return { ts: ++t, name: n, phone: p, value: v }; };
+  var subs = [S('Avery Stone','5550100001','200+'),S('Blake Rivers','5550100002','150+'),S('Casey Morgan','5550100003','200+'),
+    S('Devon Hart','5550100004','100+'),S('Emery Lane','5550100005','150+'),S('Finley Brooks','5550100006','0'),S('Gray Ellis','5550100007','100+'),
+    S('Harper Quinn','5550100008','200+'),S('Kendall Fox','5550100010','150+'),S('Logan Pierce','5550100011','100+'),
+    S('Jordan Cole','5550109999','150+'),S('Sam Unknown','5550108888','100+'),S('Morgan Shaw','5550100012','maybe')];
+  var aliases = [], later = {}, tokens = {};
+  window.MOCK = { assigned: [] };
+  function data() {
+    var R = eBuildRoster(roster), d = eDaySchedule(R, eBuildAliases(aliases), subs, window.MOCK.assigned);
+    var now = new Date(), pad = function (x) { return (x < 10 ? '0' : '') + x; };
+    tokens = {};
+    return { state: 'ok', date: '2026-12-10', syncedAt: pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()), admin: true,
+      stats: { available: d.available, expectedVolume: d.expectedVolume, unassigned: d.unassigned, assigned: d.assignedAvailable, progress: d.progress,
+        pendingCount: d.pendingCount, pendingVolume: d.pendingVolume }, list: d.list, tempDrivers: d.tempDrivers, unparsed: d.unparsed,
+      pending: d.pending.map(function (p, i) { var k = 'T' + i; tokens[k] = p; var lk = eNormName(p.subName) + '|' + p.phoneKey;
+        return { token: k, subName: p.subName, subPhone: p.subPhone, vol: p.vol, reason: p.reason, suggestions: p.suggestions.map(function (s) { return s.name; }), later: !!later[lk] }; }) };
+  }
+  var api = {
+    getDispatchData: function () { return data(); },
+    getRosterNames: function () { return roster.map(function (r) { return r.name; }).sort(); },
+    decideMatch: function (tok, iso, name, decision) {
+      var p = tokens[tok]; if (!p) throw new Error('Refresh and try again.');
+      var lk = eNormName(p.subName) + '|' + p.phoneKey;
+      if (decision === 'later') later[lk] = 1; else aliases.push({ name: p.subName, phone: p.phoneKey, rosterName: name });
+      return data();
+    }
+  };
+  window.MOCK_RUN = function () {
+    var ok = function () {}, bad = function () {};
+    var o = { withSuccessHandler: function (f) { ok = f; return o; }, withFailureHandler: function (f) { bad = f; return o; } };
+    Object.keys(api).forEach(function (k) { o[k] = function () { var a = arguments; setTimeout(function () { try { ok(api[k].apply(null, a)); } catch (e) { bad(e); } }, 120); }; });
+    return o;
+  };
+})();
+
+</script>
+<script>
+var dl=document.getElementById('drv');MOCK_RUN().withSuccessHandler(function(n){dl.innerHTML=n.map(function(x){return '<option value="'+x+'">';}).join('');}).getRosterNames();
+document.querySelectorAll('input[data-i]').forEach(function(el){el.addEventListener('input',function(){MOCK.assigned=[].map.call(document.querySelectorAll('input[data-i]'),function(e){return e.value;}).filter(String);});});
+</script></body></html>
