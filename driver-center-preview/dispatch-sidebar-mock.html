@@ -49,6 +49,7 @@
   details.dupbox summary { color:#c81e1e; display:flex; justify-content:space-between; }
   .dupitem { background:#fff; border-radius:8px; margin:0 8px 6px; padding:7px 9px; }
   .dupitem .dn { font-weight:700; font-size:14px; } .dupitem .dr { color:#c81e1e; font-size:12px; } .dupitem .dc { color:var(--mute); font-size:12px; }
+  .dupitem.vf { border-left:3px solid #d97706; }
   .dupfoot { color:#6b7280; font-size:12px; padding:2px 10px 9px; }
   .err { background:#fdecec; color:#9b1c1c; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; display:none; }
   .foot { color:var(--mute); font-size:11px; margin-top:10px; text-align:center; }
@@ -67,7 +68,7 @@
     <div class="card"><div class="k">Available Drivers</div><div class="v" id="sAvail">—</div></div>
     <div class="card"><div class="k">Expected Volume</div><div class="v" id="sVol">—</div></div>
     <div class="card warn"><div class="k">Unassigned</div><div class="v" id="sUn">—</div><div class="s" id="sUnNote"></div></div>
-    <div class="card" id="dupCard"><div class="k">Duplicate Drivers</div><div class="v" id="sDup">—</div></div>
+    <div class="card" id="dupCard"><div class="k">Duplicate Drivers</div><div class="v" id="sDup">—</div><div class="s" id="sDupNote"></div></div>
   </div>
   <div class="meta" style="margin-top:8px"><span>Assignment Progress</span><b id="sProg">—</b></div>
   <div class="bar" style="margin-top:3px"><i id="bar"></i></div>
@@ -135,15 +136,19 @@ function renderDate(d) {
 }
 
 function renderDup(d) {
-  var dup = d.duplicates || [], box = $('dupBox');
+  var dup = d.duplicates || [], ver = d.verify || [], box = $('dupBox');
   $('sDup').textContent = d.duplicateCount == null ? '—' : String(d.duplicateCount);
-  $('dupCard').className = 'card' + (dup.length ? ' dup' : '');
-  if (!dup.length) { box.style.display = 'none'; return; }
+  $('sDupNote').textContent = ver.length ? '+' + ver.length + ' to verify (same name)' : '';
+  $('dupCard').className = 'card' + (dup.length || ver.length ? ' dup' : '');
+  if (!dup.length && !ver.length) { box.style.display = 'none'; return; }
   var wasOpen = box.style.display === 'none' ? true : box.open;
   box.style.display = ''; box.open = wasOpen;
-  $('dupSum').textContent = '⚠ Duplicate Assignment (' + dup.length + ')';
+  $('dupSum').textContent = '⚠ ' + [dup.length ? 'Duplicate Assignment (' + dup.length + ')' : '', ver.length ? 'Verify Identity (' + ver.length + ')' : ''].filter(String).join(' · ');
   $('dupList').innerHTML = dup.map(function (x) {
     return '<div class="dupitem"><div class="dn">' + esc(x.name) + '</div><div class="dr">Routes: ' + x.routes.map(esc).join(' · ') + '</div><div class="dc">Assigned to ' + x.count + ' routes</div></div>';
+  }).join('') + ver.map(function (x) {
+    return '<div class="dupitem vf"><div class="dn">' + esc(x.name) + ' <span class="badge">verify identity</span></div><div class="dr">Routes: ' + x.routes.map(esc).join(' · ') + '</div>' +
+      '<div class="dc">Same name belongs to ' + (x.candidates || []).length + ' drivers in the Master (' + (x.candidates || []).map(esc).join(', ') + '). Check who is on each route.</div></div>';
   }).join('');
   $('dupFoot').innerHTML = 'Review duplicate assignments in the left sheet.' + (d.leftDate ? '<br><b>Left sheet date: ' + mdy(d.leftDate) + '</b>' : '');
 }
@@ -216,7 +221,7 @@ function renderPending(d) {
   }).join('');
 }
 function selHtml(tok) {
-  var opts = (state.roster || []).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+  var opts = (state.roster || []).map(function (n) { var o = typeof n === 'string' ? { value: n, label: n } : n; return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>'; }).join('');
   return '<select id="sel_' + tok + '"><option value="">— pick a driver —</option>' + opts + '</select>' +
     '<div class="acts"><button class="btn" data-a="pick" data-t="' + tok + '">Save</button><button class="btn" data-a="cancel" data-t="' + tok + '">Cancel</button></div>';
 }
