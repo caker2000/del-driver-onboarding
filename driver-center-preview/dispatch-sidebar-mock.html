@@ -39,6 +39,17 @@
   .pend .acts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
   .pend select { width:100%; margin-top:6px; padding:5px; border:1px solid var(--line); border-radius:6px; }
   .badge { display:inline-block; font-size:10px; background:#eef2f7; color:var(--mute); border-radius:6px; padding:1px 6px; margin-left:4px; }
+  .dsel { width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 9px; font-size:15px; font-weight:700; background:#fff; margin-top:6px; }
+  .lbl { color:var(--mute); font-size:11px; margin-top:8px; }
+  .card.dup { background:#fdecec; border-color:#f5b5b5; } .card.dup .v { color:#c81e1e; }
+  .card .s { font-size:10px; color:var(--mute); margin-top:1px; }
+  .mis { background:#fff7e6; border:1px solid #fde2b3; color:#7a4a05; border-radius:8px; padding:6px 8px; font-size:11.5px; margin-top:8px; }
+  .mis button { margin-top:4px; }
+  details.dupbox { border-color:#f5b5b5; background:#fdecec; margin-top:8px; }
+  details.dupbox summary { color:#c81e1e; display:flex; justify-content:space-between; }
+  .dupitem { background:#fff; border-radius:8px; margin:0 8px 6px; padding:7px 9px; }
+  .dupitem .dn { font-weight:700; font-size:14px; } .dupitem .dr { color:#c81e1e; font-size:12px; } .dupitem .dc { color:var(--mute); font-size:12px; }
+  .dupfoot { color:#6b7280; font-size:12px; padding:2px 10px 9px; }
   .err { background:#fdecec; color:#9b1c1c; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; display:none; }
   .foot { color:var(--mute); font-size:11px; margin-top:10px; text-align:center; }
   .small { font-size:11px; color:var(--mute); }
@@ -48,18 +59,29 @@
 <div class="wrap">
   <div class="head"><h1>Available Drivers</h1><button class="btn" id="refresh" title="Sync from left sheet">↻ Refresh</button></div>
 
+  <div class="lbl">Assignment Date</div>
+  <select class="dsel" id="dsel" title="Defaults to, and follows, the date on the left sheet"></select>
+  <div class="mis" id="mis" style="display:none"></div>
+
   <div class="grid">
-    <div class="card"><div class="k">Assignment Date</div><div class="v" id="sDate">—</div></div>
     <div class="card"><div class="k">Available Drivers</div><div class="v" id="sAvail">—</div></div>
     <div class="card"><div class="k">Expected Volume</div><div class="v" id="sVol">—</div></div>
-    <div class="card warn"><div class="k">Unassigned</div><div class="v" id="sUn">—</div></div>
+    <div class="card warn"><div class="k">Unassigned</div><div class="v" id="sUn">—</div><div class="s" id="sUnNote"></div></div>
+    <div class="card" id="dupCard"><div class="k">Duplicate Drivers</div><div class="v" id="sDup">—</div></div>
   </div>
-  <div class="bar"><i id="bar"></i></div>
-  <div class="meta"><span id="sProg">0 / 0 assigned</span><span>Last Synced <b id="sSync">—</b></span></div>
+  <div class="meta" style="margin-top:8px"><span>Assignment Progress</span><b id="sProg">—</b></div>
+  <div class="bar" style="margin-top:3px"><i id="bar"></i></div>
+  <div class="meta"><span id="sLeft"></span><span>Last Synced <b id="sSync">—</b></span></div>
   <div class="err" id="err"></div>
 
+  <details class="dupbox" id="dupBox" open style="display:none">
+    <summary><span id="dupSum">Duplicate Assignment</span><span>⌃</span></summary>
+    <div id="dupList"></div>
+    <div class="dupfoot" id="dupFoot">Review duplicate assignments in the left sheet.</div>
+  </details>
+
   <input class="search" id="q" placeholder="Search driver…" autocomplete="off">
-  <div class="listhead"><span>Driver Name</span><span>Expected Volume</span></div>
+  <div class="listhead"><span id="lh1">Driver Name</span><span>Volume</span></div>
   <div id="list"><div class="empty">Loading…</div></div>
 
   <details id="pendBox" style="display:none">
@@ -74,7 +96,7 @@
 <script>window.MOCK_RUN=parent.MOCK_RUN;</script>
 <script>
 var RUN = (window.google && google.script && google.script.run) ? function () { return google.script.run; } : function () { return window.MOCK_RUN(); };
-var state = { data:null, busy:false, timer:null, roster:null, openSel:{} };
+var state = { data:null, busy:false, timer:null, roster:null, openSel:{}, selected:null };
 var POLL_MS = 5000;
 
 function $(id) { return document.getElementById(id); }
@@ -87,17 +109,55 @@ function load(force) {
   state.busy = true; $('refresh').disabled = true;
   RUN().withSuccessHandler(function (d) { state.busy = false; $('refresh').disabled = false; showErr(''); state.data = d; render(); })
        .withFailureHandler(function (e) { state.busy = false; $('refresh').disabled = false; showErr('Sync failed: ' + (e && e.message || e)); })
-       .getDispatchData(!!force);
+       .getDispatchData(!!force, state.selected || '');
+}
+
+function fmtDate(iso) { return iso ? iso.replace(/-/g, '/') : '—'; }
+function mdy(iso) { var p = iso.split('-'); return p[1] + '/' + p[2] + '/' + p[0]; }
+
+function renderDate(d) {
+  var sel = $('dsel'), list = (d.dates || []).slice();
+  if (d.date && list.indexOf(d.date) < 0) list.push(d.date);
+  list.sort();
+  var cur = d.date || '';
+  var html = (list.length ? '' : '<option value="">No date</option>') + list.map(function (x) {
+    return '<option value="' + x + '">' + mdy(x) + (x === d.leftDate ? '  · left sheet' : '') + '</option>';
+  }).join('');
+  if (sel.getAttribute('data-h') !== html) { sel.innerHTML = html; sel.setAttribute('data-h', html); }   // don't rebuild while the user has it open
+  if (sel.value !== cur) sel.value = cur;
+  var m = $('mis');
+  if (d.mismatch) {
+    m.style.display = '';
+    m.innerHTML = 'Viewing <b>' + mdy(d.date) + '</b>. The left sheet is assigning <b>' + mdy(d.leftDate) + '</b>, so Unassigned and progress are not shown for this date.' +
+      '<br><button class="btn" id="follow">Back to left sheet date</button>';
+    $('follow').onclick = function () { state.selected = null; load(true); };
+  } else m.style.display = 'none';
+}
+
+function renderDup(d) {
+  var dup = d.duplicates || [], box = $('dupBox');
+  $('sDup').textContent = d.duplicateCount == null ? '—' : String(d.duplicateCount);
+  $('dupCard').className = 'card' + (dup.length ? ' dup' : '');
+  if (!dup.length) { box.style.display = 'none'; return; }
+  var wasOpen = box.style.display === 'none' ? true : box.open;
+  box.style.display = ''; box.open = wasOpen;
+  $('dupSum').textContent = '⚠ Duplicate Assignment (' + dup.length + ')';
+  $('dupList').innerHTML = dup.map(function (x) {
+    return '<div class="dupitem"><div class="dn">' + esc(x.name) + '</div><div class="dr">Routes: ' + x.routes.map(esc).join(' · ') + '</div><div class="dc">Assigned to ' + x.count + ' routes</div></div>';
+  }).join('');
+  $('dupFoot').innerHTML = 'Review duplicate assignments in the left sheet.' + (d.leftDate ? '<br><b>Left sheet date: ' + mdy(d.leftDate) + '</b>' : '');
 }
 
 function render() {
   var d = state.data; if (!d) return;
   $('sSync').textContent = d.syncedAt || '—';
-  $('sDate').textContent = d.date ? d.date.replace(/-/g, '/') : '—';
+  renderDate(d);
+  renderDup(d);
+  $('sLeft').textContent = d.leftDate ? 'Left sheet: ' + mdy(d.leftDate) : '';
   var s = d.stats;
   if (d.state !== 'ok') {
-    $('sAvail').textContent = '—'; $('sVol').textContent = '—'; $('sUn').textContent = '—';
-    $('bar').style.width = '0'; $('sProg').textContent = '';
+    $('sAvail').textContent = '—'; $('sVol').textContent = '—'; $('sUn').textContent = '—'; $('sUnNote').textContent = '';
+    $('bar').style.width = '0'; $('sProg').textContent = '—'; $('lh1').textContent = 'Driver Name';
     var msg = { no_schedule:['No Schedule Data', 'No weekly schedule submissions were found for this date.'],
       no_date:['No Assignment Date', 'Could not read the date from the route sheet title (row 1).'],
       no_summary:['Route sheet not found', 'Open the route assignment tab and refresh.'],
@@ -108,9 +168,16 @@ function render() {
   }
   $('sAvail').textContent = fmt(s.available);
   $('sVol').textContent = fmt(s.expectedVolume) + ' pcs';
-  $('sUn').textContent = fmt(s.unassigned);
-  $('bar').style.width = Math.round(s.progress * 100) + '%';
-  $('sProg').textContent = s.assigned + ' / ' + s.available + ' assigned (' + Math.round(s.progress * 100) + '%)';
+  if (d.mismatch) {
+    $('sUn').textContent = '—'; $('sUnNote').textContent = 'left sheet is ' + mdy(d.leftDate);
+    $('bar').style.width = '0'; $('sProg').textContent = 'n/a for ' + mdy(d.date);
+    $('lh1').textContent = 'Available on ' + mdy(d.date) + ' (reference)';
+  } else {
+    $('sUn').textContent = fmt(s.unassigned); $('sUnNote').textContent = '';
+    $('bar').style.width = Math.round(s.progress * 100) + '%';
+    $('sProg').textContent = s.assigned + ' / ' + s.available;
+    $('lh1').textContent = 'Driver Name';
+  }
   renderList();
   renderPending(d);
   var f = [];
@@ -176,6 +243,11 @@ $('pendList').addEventListener('click', function (ev) {
   }
 });
 $('q').addEventListener('input', renderList);
+$('dsel').addEventListener('change', function () {
+  var v = $('dsel').value, left = state.data && state.data.leftDate;
+  state.selected = (!v || v === left) ? null : v;
+  load(true);
+});
 $('refresh').addEventListener('click', function () { load(true); });
 
 // Poll every 5 s only while the sidebar is visible; pause while an admin is picking a driver.
