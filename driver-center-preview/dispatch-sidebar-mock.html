@@ -187,6 +187,7 @@ function schedule() {
   }, POLL_MS);
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(false); });
+window.addEventListener('message',function(e){ if(e.data==='reload') load(true); });
 load(true); schedule();
 </script>
 </body>

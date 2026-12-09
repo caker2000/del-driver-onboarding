@@ -9,12 +9,16 @@ body{margin:0;font:14px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;bac
 .sheet h2{font-size:15px;margin:0 0 4px}.sheet .d{float:right;font-weight:700}
 table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border:1px solid #e3e8ef;padding:4px 6px}th{background:#fdf6d8}
 td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font:inherit;padding:3px}
+.title{width:100%;font:700 15px/1.3 inherit;border:1px dashed #9fb3d9;border-radius:6px;padding:6px 8px;color:#1f2937;background:#f8fbff}
+.dates button{margin:2px 2px;padding:2px 8px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-size:12px}
 .side{width:300px;height:760px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;overflow:hidden}
 .side iframe{width:300px;height:100%;border:0}.hint{color:#6b7280;font-size:12px;margin-top:8px}
 </style></head><body>
 <div class="banner">MOCK PREVIEW — FAKE DATA ONLY · not connected to any sheet</div>
 <div class="wrap">
- <div class="sheet"><h2>Driver Route Assignment Summary <span class="d">2026/12/10</span></h2>
+ <div class="sheet"><h2><input id="title" class="title" aria-label="Route sheet title cell (D1)" value="Driver Route Assignment Summary _ batch16426   2026/12/10"></h2>
+  <div class="hint">Cell D1 (title) is editable: change the date in it, e.g. 2026/12/08 … 2026/12/12. Fake weekly schedule: 12/08–12/12.
+   <span class="dates"><button data-d="2026/12/08">12/08</button><button data-d="2026/12/09">12/09</button><button data-d="2026/12/10">12/10</button><button data-d="2026/12/11">12/11</button><button data-d="2026/12/12">12/12</button><button data-d="2026/12/15">12/15 (none)</button><button data-d="">no date</button></span></div>
   <div class="hint">Type or pick a driver in NAME (like the real dropdown). The panel on the right updates within 5 seconds, or press Refresh.</div>
   <table><tr><th>route</th><th>NAME</th></tr><tr><td class="r">1A</td><td><input list="drv" data-i="0" placeholder="NAME"></td></tr><tr><td class="r">1B</td><td><input list="drv" data-i="1" placeholder="NAME"></td></tr><tr><td class="r">1C</td><td><input list="drv" data-i="2" placeholder="NAME"></td></tr><tr><td class="r">1D</td><td><input list="drv" data-i="3" placeholder="NAME"></td></tr><tr><td class="r">1E</td><td><input list="drv" data-i="4" placeholder="NAME"></td></tr><tr><td class="r">2A</td><td><input list="drv" data-i="5" placeholder="NAME"></td></tr><tr><td class="r">2B</td><td><input list="drv" data-i="6" placeholder="NAME"></td></tr><tr><td class="r">2C</td><td><input list="drv" data-i="7" placeholder="NAME"></td></tr><tr><td class="r">2D</td><td><input list="drv" data-i="8" placeholder="NAME"></td></tr><tr><td class="r">2E</td><td><input list="drv" data-i="9" placeholder="NAME"></td></tr></table>
   <datalist id="drv"></datalist>
@@ -317,17 +321,32 @@ if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eN
     ['Jordan Marie Reyes Cole','5550100009'],['Kendall Fox','5550100010'],['Logan Pierce','5550100011'],['Morgan Shaw','5550100012']
   ].map(function (r) { return { name: r[0], phone: r[1] }; });
   var t = 0, S = function (n, p, v) { return { ts: ++t, name: n, phone: p, value: v }; };
-  var subs = [S('Avery Stone','5550100001','200+'),S('Blake Rivers','5550100002','150+'),S('Casey Morgan','5550100003','200+'),
-    S('Devon Hart','5550100004','100+'),S('Emery Lane','5550100005','150+'),S('Finley Brooks','5550100006','0'),S('Gray Ellis','5550100007','100+'),
-    S('Harper Quinn','5550100008','200+'),S('Kendall Fox','5550100010','150+'),S('Logan Pierce','5550100011','100+'),
-    S('Jordan Cole','5550109999','150+'),S('Sam Unknown','5550108888','100+'),S('Morgan Shaw','5550100012','maybe')];
+  // FAKE weekly schedule for 12/08-12/12 (one fake "12/07-12/13" weekly tab, one column per day)
+  var subsByDate = {
+    '2026-12-08': [S('Avery Stone','5550100001','150+'),S('Blake Rivers','5550100002','100+'),S('Devon Hart','5550100004','200+'),
+      S('Finley Brooks','5550100006','150+'),S('Harper Quinn','5550100008','100+'),S('Logan Pierce','5550100011','0')],
+    '2026-12-09': [S('Blake Rivers','5550100002','200+'),S('Casey Morgan','5550100003','150+'),S('Emery Lane','5550100005','200+'),
+      S('Gray Ellis','5550100007','100+'),S('Kendall Fox','5550100010','150+'),S('Morgan Shaw','5550100012','0'),
+      S('Jordan Cole','5550109999','100+')],
+    '2026-12-10': [S('Avery Stone','5550100001','200+'),S('Blake Rivers','5550100002','150+'),S('Casey Morgan','5550100003','200+'),
+      S('Devon Hart','5550100004','100+'),S('Emery Lane','5550100005','150+'),S('Finley Brooks','5550100006','0'),S('Gray Ellis','5550100007','100+'),
+      S('Harper Quinn','5550100008','200+'),S('Kendall Fox','5550100010','150+'),S('Logan Pierce','5550100011','100+'),
+      S('Jordan Cole','5550109999','150+'),S('Sam Unknown','5550108888','100+'),S('Morgan Shaw','5550100012','maybe')],
+    '2026-12-11': [S('Avery Stone','5550100001','100+'),S('Casey Morgan','5550100003','100+'),S('Finley Brooks','5550100006','200+'),
+      S('Harper Quinn','5550100008','150+'),S('Logan Pierce','5550100011','200+'),S('Sam Unknown','5550108888','150+')],
+    '2026-12-12': [S('Devon Hart','5550100004','150+'),S('Emery Lane','5550100005','100+'),S('Gray Ellis','5550100007','200+'),
+      S('Kendall Fox','5550100010','200+'),S('Jordan Cole','5550109999','200+')]
+  };
   var aliases = [], later = {}, tokens = {};
-  window.MOCK = { assigned: [] };
+  window.MOCK = { assigned: [], title: 'Driver Route Assignment Summary _ batch16426   2026/12/10' };
   function data() {
-    var R = eBuildRoster(roster), d = eDaySchedule(R, eBuildAliases(aliases), subs, window.MOCK.assigned);
+    var iso = eParseAssignmentDate(window.MOCK.title);
+    var assigned = (window.MOCK.assignedByDate = window.MOCK.assignedByDate || {})[iso] || [];
+    var subs = subsByDate[iso] || [];
+    var R = eBuildRoster(roster), d = eDaySchedule(R, eBuildAliases(aliases), subs, assigned);
     var now = new Date(), pad = function (x) { return (x < 10 ? '0' : '') + x; };
     tokens = {};
-    return { state: 'ok', date: '2026-12-10', syncedAt: pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()), admin: true,
+    return { state: !iso ? 'no_date' : (d.hasData ? 'ok' : 'no_schedule'), date: iso, syncedAt: pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()), admin: true,
       stats: { available: d.available, expectedVolume: d.expectedVolume, unassigned: d.unassigned, assigned: d.assignedAvailable, progress: d.progress,
         pendingCount: d.pendingCount, pendingVolume: d.pendingVolume }, list: d.list, tempDrivers: d.tempDrivers, unparsed: d.unparsed,
       pending: d.pending.map(function (p, i) { var k = 'T' + i; tokens[k] = p; var lk = eNormName(p.subName) + '|' + p.phoneKey;
@@ -354,5 +373,12 @@ if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eN
 </script>
 <script>
 var dl=document.getElementById('drv');MOCK_RUN().withSuccessHandler(function(n){dl.innerHTML=n.map(function(x){return '<option value="'+x+'">';}).join('');}).getRosterNames();
-document.querySelectorAll('input[data-i]').forEach(function(el){el.addEventListener('input',function(){MOCK.assigned=[].map.call(document.querySelectorAll('input[data-i]'),function(e){return e.value;}).filter(String);});});
+var title=document.getElementById('title'), sb=document.querySelector('.side iframe');
+function setTitle(){ MOCK.title=title.value; sb.contentWindow.postMessage("reload","*");
+var cur=MOCK.assignedByDate[eParseAssignmentDate(title.value)||'']||[]; document.querySelectorAll('input[data-i]').forEach(function(el,i){el.value=cur[i]||'';});}
+title.addEventListener('input',setTitle);
+document.querySelectorAll('.dates button').forEach(function(b){b.addEventListener('click',function(){
+  var d=b.getAttribute('data-d'), base=title.value.replace(/(20\d{2})[\/\-.]\d{1,2}[\/\-.]\d{1,2}/g,'').replace(/\s+$/,'');
+  title.value=base+(d?'   '+d:''); setTitle();});});
+document.querySelectorAll('input[data-i]').forEach(function(el){el.addEventListener('input',function(){var iso=eParseAssignmentDate(title.value); MOCK.assignedByDate[iso||'']=[].map.call(document.querySelectorAll('input[data-i]'),function(e){return e.value;}).filter(String);});});
 </script></body></html>
