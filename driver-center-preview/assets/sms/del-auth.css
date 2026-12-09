@@ -1,0 +1,48 @@
+/* DEL_AUTH (preview only). Builds on pay-lookup.css (.paylk .pl-*). */
+.paylk .da-mocknote{background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45;margin:0 0 12px}
+.paylk .da-demo{background:#FEF3C7;color:#92400E;border-color:#FCD34D}
+.paylk .da-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EEF1F5;border-radius:12px;padding:4px;margin:0 0 14px}
+.paylk .da-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:15px;font-weight:650;color:var(--muted,#5B6472);cursor:pointer}
+.paylk .da-tab.is-on{background:#fff;color:var(--navy,#172B45);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.paylk .da-tab:focus-visible{outline:2px solid var(--navy,#172B45);outline-offset:1px}
+.paylk .da-phone{display:flex;align-items:stretch;gap:0}
+.paylk .da-cc{display:flex;align-items:center;padding:0 10px;border:1px solid var(--line,#D0D5DD);border-right:0;border-radius:10px 0 0 10px;background:#F8FAFC;font-size:15px;font-weight:650;white-space:nowrap}
+.paylk .da-phone input{border-radius:0 10px 10px 0;flex:1;min-width:0}
+.paylk .da-msg{display:flex;gap:6px;align-items:flex-start}
+.paylk .da-msg.is-wait{background:#FFF4E5;color:#9A3412;border:1px solid #FED7AA;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.4}
+.paylk .da-msg.is-wait svg{flex:0 0 auto;margin-top:2px}
+.paylk .da-msg:empty{min-height:0;margin:0}
+.paylk .da-sent{display:flex;gap:10px;align-items:flex-start;background:#F0F7FF;border:1px solid #BFDBFE;border-radius:12px;padding:10px 12px;margin:6px 0 14px;color:#1E3A5F}
+.paylk .da-sent svg{flex:0 0 auto;margin-top:2px;color:#1D4ED8}
+.paylk .da-sent p{margin:0;font-size:14px;line-height:1.45}
+.paylk .da-sent b{white-space:nowrap}
+.paylk .da-code{font-size:24px !important;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+.paylk .da-timer{margin:6px 0 0;font-size:13px;color:var(--muted,#5B6472)}
+.paylk .da-timer.is-exp{color:var(--danger,#B42318);font-weight:650}
+.paylk .da-link{display:block;margin:10px auto 0;background:none;border:0;color:#1D4ED8;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
+.paylk .da-help{margin:14px 0 0;border-top:1px solid var(--line,#E4E7EC);padding-top:10px}
+.paylk .da-help summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--navy,#172B45);padding:4px 0}
+.paylk .da-help-lead{margin:6px 0 8px;font-size:13.5px;color:var(--muted,#5B6472);line-height:1.45}
+.paylk .da-nf{margin:0}
+.paylk .btn[disabled]{opacity:.45;cursor:not-allowed}
+/* Step-1 layout per Caker's mockup (12/9): own header, gray-blue latest box, segmented toggle, navy send, lock line, green WhatsApp. */
+.v4-main > .navback-wrap,.v4-main > .v4-title,.v4-main > .v4-lede{display:none}
+.paylk .da-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.paylk .da-back{display:inline-flex;align-items:center;gap:8px;color:var(--navy,#172B45);text-decoration:none;font-size:22px;font-weight:750;letter-spacing:-.02em;min-height:44px}
+.paylk .da-shield{color:var(--navy,#172B45);display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:12px;background:#EEF2F7}
+.paylk .da-latest{background:#EEF2F7;border:1px solid #DCE3EC}
+.paylk .da-latest .pl-lb-label,.paylk .da-latest .pl-lb-label .pl-cal{color:#475467}
+.paylk .da-latest .pl-lb-dates{font-size:30px}
+.paylk .da-h{margin-top:4px}
+.paylk .da-sub{font-size:14px}
+.paylk .da-input{border-radius:14px;min-height:52px;font-size:17px}
+.paylk .btn.da-send{background:#172B45;color:#fff;border-radius:14px;min-height:52px}
+.paylk .btn.da-send[disabled]{background:#C9CED6;color:#fff;opacity:1;box-shadow:none}
+.paylk .da-lock{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;font-size:13px;color:var(--muted,#5B6472)}
+.paylk .da-cant{text-align:center;font-weight:650}
+.paylk .da-wa{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:56px;padding:8px 14px;border-radius:14px;background:#087C52;color:#fff;text-decoration:none}
+.paylk .da-wa:active{background:#055536}
+.paylk .da-wa-txt{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
+.paylk .da-wa-txt b{font-size:16px}
+.paylk .da-wa-txt small{font-size:12.5px;opacity:.9}
+.paylk .da-wa-arrow{font-size:18px;font-weight:700}
