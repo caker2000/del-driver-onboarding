@@ -20,7 +20,7 @@ td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font
    <span class="dates"><button data-d="2026/12/08">12/08</button><button data-d="2026/12/09">12/09</button><button data-d="2026/12/10">12/10</button><button data-d="2026/12/11">12/11</button><button data-d="2026/12/12">12/12</button><button data-d="2026/12/15">12/15 (none)</button><button data-d="">no date</button></span></div>
   <table><tr><th>route</th><th>NAME</th></tr><tr><td class="r">1A</td><td><input list="drv" data-i="0" placeholder="NAME"></td></tr><tr><td class="r">1B</td><td><input list="drv" data-i="1" placeholder="NAME"></td></tr><tr><td class="r">1C</td><td><input list="drv" data-i="2" placeholder="NAME"></td></tr><tr><td class="r">1D</td><td><input list="drv" data-i="3" placeholder="NAME"></td></tr><tr><td class="r">1E</td><td><input list="drv" data-i="4" placeholder="NAME"></td></tr><tr><td class="r">2A</td><td><input list="drv" data-i="5" placeholder="NAME"></td></tr><tr><td class="r">2B</td><td><input list="drv" data-i="6" placeholder="NAME"></td></tr><tr><td class="r">2C</td><td><input list="drv" data-i="7" placeholder="NAME"></td></tr><tr><td class="r">2D</td><td><input list="drv" data-i="8" placeholder="NAME"></td></tr><tr><td class="r">2E</td><td><input list="drv" data-i="9" placeholder="NAME"></td></tr></table>
   <datalist id="drv"></datalist>
-  <div class="hint">12/10 starts with two fake duplicates: Avery Stone (1A · 2B) and Blake Rivers (1C · 2E), plus “Jamie Cruz” on 2C · 2D — two different fake drivers share that name, so it shows “verify identity”. Drivers mirror a fake FAY_Driver_Master (DEL-FAY-09xx IDs; Inactive drivers stay assignable). Clear or change one name and the warning goes away. Try: type a temp name twice · “Riley Park” and “Riley Parks” are different drivers (not flagged) · pick another date in the sidebar's Assignment Date to see the left-sheet notice.</div>
+  <div class="hint">12/10 starts with two fake duplicates: Avery Stone (1A · 2B) and Blake Rivers (1C · 2E), plus “Jamie Cruz” on 2C · 2D — two different fake drivers share that name, so it shows “verify identity”. Drivers mirror a fake FAY_Driver_Master (DEL-FAY-09xx IDs; Inactive drivers stay assignable; the master's fake “test” row is left out of the roster and dropdown). Clear or change one name and the warning goes away. Try: type a temp name twice · “Riley Park” and “Riley Parks” are different drivers (not flagged) · pick another date in the sidebar's Assignment Date to see the left-sheet notice.</div>
  </div>
  <div class="side"><iframe src="dispatch-sidebar-mock.html" title="Dispatch Assistant sidebar"></iframe></div>
 </div>
@@ -38,7 +38,7 @@ td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font
 // The roster is never modified; matched rows always show the roster name.
 // ===================================================================
 
-var ENGINE_VERSION = '2026-12-09.3';
+var ENGINE_VERSION = '2026-12-09.4';
 
 function eNormPhone(v) {
   var s = String(v == null ? '' : v).trim();
@@ -407,15 +407,21 @@ function eMasterExtras(tabs, activeIds) {
   return out;
 }
 // Master FAY_Driver_Master rows (header first) → roster rows. Columns found by header.
+// Test rows in the Master ("test", any case / spacing) are never drivers: not in the roster, dropdown or sidebar.
+function eIsTestName(n) { return /^\s*test\s*$/i.test(String(n == null ? '' : n)); }
 function eMasterRoster(values, extras) {
   if (!values || values.length < 2) return [];
   var h = values[0].map(function (x) { return String(x || '').trim().toLowerCase(); });
   var f = function (names, dflt) { for (var i = 0; i < names.length; i++) { var j = h.indexOf(names[i]); if (j >= 0) return j; } return dflt; };
   var cI = f(['del driver id', 'driver id'], 0), cN = f(['full name'], 1), cP = f(['phone number', 'phone'], 2), cS = f(['station'], 4), cQ = f(['delivery status'], -1);
   var alt = (extras && extras.altPhones) || {}, out = [];
-  values.slice(1).forEach(function (r) {
+  var rowsIn = values.slice(1);
+  // Master roster rows carry DEL Driver IDs; once any row does, a row with no ID is not a driver.
+  var hasIds = rowsIn.some(function (r) { return /^DEL-/i.test(String(r[cI] || '').trim()); });
+  rowsIn.forEach(function (r) {
     var id = String(r[cI] || '').trim(), name = String(r[cN] || '').trim();
-    if (!name) return;
+    if (!name || eIsTestName(name)) return;            // blank name / the Master's "test" row
+    if (hasIds && !id) return;
     out.push({ id: /^#/.test(id) ? '' : id, name: name, phone: r[cP], station: cS >= 0 ? r[cS] : '', status: cQ >= 0 ? r[cQ] : '', altPhones: alt[id] || [] });
   });
   return out;
@@ -450,11 +456,26 @@ function eHeaderToIso(h, refIso) {
   else if (rm >= 11 && mo <= 2) y = ry + 1; else if (rm <= 2 && mo >= 11) y = ry - 1;
   return eIso(y, mo, +m[2]);
 }
+// Tabs written by the Weekly Availability script: "12/14-12/20" or "12/07-12/13 Center" (A1 = MARKER, stats in rows 4-12,
+// summary table from row 20: Phone, Full Name, Driver ID, Driver Status, Mon..Sun (E:K), ..., Last Submitted (N)).
+function eIsCenterTabName(n) { return /^\d{1,2}\/\d{1,2}-\d{1,2}\/\d{1,2}\s+Center(\s+\d+)?$/.test(String(n || '').trim()); }
+function eIsCenterLayout(a1) { return /^DEL\s*[×x]\s*SpeedX/i.test(String(a1 || '').trim()); }
+// vals = rows from row 1 (getValues), labels = A5:A11 as displayed ("12/14"). Returns {labels, rows:[{ts,name,phone,days:[7]}]}.
+function eCenterTab(vals, labels) {
+  var rows = [];
+  for (var i = 20; i < (vals || []).length; i++) {
+    var r = vals[i];
+    if (!String(r[0] || '').trim() && !String(r[1] || '').trim()) continue;
+    var t = r[13], ts = t instanceof Date ? t.getTime() : (isNaN(Date.parse(t)) ? i : Date.parse(t));
+    rows.push({ ts: ts, name: String(r[1] || ''), phone: String(r[0] || ''), days: [r[4], r[5], r[6], r[7], r[8], r[9], r[10]] });
+  }
+  return { labels: labels || [], rows: rows };
+}
 function eIsWeeklyTabName(n) { return /^\d{1,2}\/\d{1,2}-\d{1,2}\/\d{1,2}(\s*\(\d+\))?$/.test(String(n || '').trim()); }
 
 if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eNormName: eNormName, eParseVolume: eParseVolume, eFuzzy: eFuzzy,
   eBuildRoster: eBuildRoster, eBuildAliases: eBuildAliases, eMatch: eMatch, eDaySchedule: eDaySchedule, eParseAssignmentDate: eParseAssignmentDate,
-  eHeaderMatchesDate: eHeaderMatchesDate, eIsWeeklyTabName: eIsWeeklyTabName, eMaskPhone: eMaskPhone, eAssignKey: eAssignKey, eIdOf: eIdOf, eAliasTarget: eAliasTarget, eMasterExtras: eMasterExtras, eMasterRoster: eMasterRoster, eAssignments: eAssignments, eHeaderToIso: eHeaderToIso, ePersonOf: ePersonOf, eLooseName: eLooseName };
+  eHeaderMatchesDate: eHeaderMatchesDate, eIsWeeklyTabName: eIsWeeklyTabName, eIsCenterTabName: eIsCenterTabName, eIsCenterLayout: eIsCenterLayout, eCenterTab: eCenterTab, eIsTestName: eIsTestName, eMaskPhone: eMaskPhone, eAssignKey: eAssignKey, eIdOf: eIdOf, eAliasTarget: eAliasTarget, eMasterExtras: eMasterExtras, eMasterRoster: eMasterRoster, eAssignments: eAssignments, eHeaderToIso: eHeaderToIso, ePersonOf: ePersonOf, eLooseName: eLooseName };
 
 </script>
 <script>
@@ -469,8 +490,9 @@ if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eN
     ['DEL-FAY-0909','Jordan Marie Reyes Cole','5550100009','Active Driver'],['DEL-FAY-0910','Kendall Fox','5550100010','Active Driver'],
     ['DEL-FAY-0911','Logan Pierce','5550100011','Review Required'],['DEL-FAY-0912','Morgan Shaw','5550100012','Active Driver'],
     ['DEL-FAY-0913','Riley Park','5550100013','Active Driver'],['DEL-FAY-0914','Riley Parks','5550100014','Active Driver'],
-    ['DEL-FAY-0915','Jamie Cruz','5550100015','Active Driver'],['DEL-FAY-0916','Jamie Cruz','5550100016','Inactive']
-  ].map(function (r) { return { id: r[0], name: r[1], phone: r[2], station: 'FAY', status: r[3] }; });
+    ['DEL-FAY-0915','Jamie Cruz','5550100015','Active Driver'],['DEL-FAY-0916','Jamie Cruz','5550100016','Inactive'],
+    ['DEL-FAY-0999','test','','Active Driver']      // fake "test" row in the master: excluded below, never shown anywhere
+  ].map(function (r) { return { id: r[0], name: r[1], phone: r[2], station: 'FAY', status: r[3] }; }).filter(function (r) { return !eIsTestName(r.name); });
   var t = 0, S = function (n, p, v) { return { ts: ++t, name: n, phone: p, value: v }; };
   // FAKE weekly schedule for 12/08-12/12 (one fake weekly tab, one column per day)
   var subsByDate = {
