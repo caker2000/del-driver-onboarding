@@ -199,3 +199,5 @@ body[data-page="schedule"] .pager { margin-top: 8px; }
 .schedule-ext .btn { display: inline-block; }
 
 .v4 a.wa-cta { text-decoration: none; box-sizing: border-box; }
+/* Confirmation screen: calm route-assignment notice (Caker 12/9). */
+.wa-route-notice { margin:16px 0 0; padding:12px 14px; border-radius:12px; background:#EEF2F7; color:#344054; font-size:14px; line-height:1.5; text-align:left; }

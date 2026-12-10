@@ -17,7 +17,7 @@
       loadFail: "Could not load this week. Check your connection and try again.", retry: "Try again",
       pickAll: "Choose an option for every available day.", needName: "Enter your full name.", needPhone: "Enter a 10-digit US phone number.",
       netFail: "Could not send. Check your connection and try again.", done: "Submitted", doneSub: "Your availability for {w} is saved.",
-      conf: "Confirmation", at: "Submitted", workingDays: "Days you can deliver", replaced: "This replaces your earlier submission.",
+      conf: "Confirmation", at: "Submitted", workingDays: "Days you can deliver", replaced: "This replaces your earlier submission.", routeNotice: "Submitting your availability does not guarantee a route assignment. Please wait for your route confirmation.",
       again: "Change and submit again", home: "Back to home", backup: "Having trouble? Use the backup form",
       packages: "packages", wa: "WhatsApp Support",
       thisWeek: "This week", nextWeek: "Next week",
@@ -56,7 +56,7 @@
       loadFail: "No se pudo cargar esta semana. Revise su conexión e intente otra vez.", retry: "Intentar otra vez",
       pickAll: "Elija una opción para cada día disponible.", needName: "Escriba su nombre completo.", needPhone: "Escriba un número de EE. UU. de 10 dígitos.",
       netFail: "No se pudo enviar. Revise su conexión e intente otra vez.", done: "Enviado", doneSub: "Su disponibilidad para {w} quedó guardada.",
-      conf: "Confirmación", at: "Enviado", workingDays: "Días que puede repartir", replaced: "Esto reemplaza su envío anterior.",
+      conf: "Confirmación", at: "Enviado", workingDays: "Días que puede repartir", replaced: "Esto reemplaza su envío anterior.", routeNotice: "Enviar su disponibilidad no garantiza una asignación de ruta. Por favor, espere la confirmación de su ruta.",
       again: "Cambiar y enviar otra vez", home: "Volver al inicio", backup: "¿Problemas? Use el formulario de respaldo",
       packages: "paquetes", wa: "Soporte de WhatsApp",
       thisWeek: "Esta semana", nextWeek: "Próxima semana",
@@ -95,7 +95,7 @@
       loadFail: "读取失败，请检查网络后再试。", retry: "重试",
       pickAll: "每个可填的日期都要选一个件数。", needName: "请填写全名。", needPhone: "请填写 10 位美国电话号码。",
       netFail: "提交失败，请检查网络后再试。", done: "提交成功", doneSub: "{w} 的排班已保存。",
-      conf: "确认编号", at: "提交时间", workingDays: "能出勤的天数", replaced: "这次提交会替换您之前的提交。",
+      conf: "确认编号", at: "提交时间", workingDays: "能出勤的天数", replaced: "这次提交会替换您之前的提交。", routeNotice: "提交排班不代表一定会安排路线，请等待路线确认通知。",
       again: "修改后重新提交", home: "回到首页", backup: "提交有问题？用备用表单",
       packages: "件", wa: "WhatsApp 客服",
       thisWeek: "本周", nextWeek: "下周",
@@ -530,6 +530,7 @@ function currentWeek() { return asActive(S.selected === "this" ? (S.payload && S
       '<div class="wa-conf">' + esc(x.conf) + ": <b>" + esc(r.confirmationId) + "</b><br>" + esc(x.at) + ": " + esc(when(r.submittedAt, true)) +
       (r.replaced ? "<br>" + esc(x.replaced) : "") + "</div>" +
       '<table class="wa-table">' + rows + "<tr><td>" + esc(x.workingDays) + "</td><td>" + esc(r.workingDays) + "</td></tr></table>" +
+      '<p class="wa-route-notice" role="note">' + esc(x.routeNotice) + "</p>" +
       actions;
   }
   function draw() {
