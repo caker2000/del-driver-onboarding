@@ -12,7 +12,7 @@
       name: "Full Name", nameHint: "The name you used at onboarding", phone: "Phone Number", pin: "Driver PIN",
       pinHint: "Only if the warehouse gave you a PIN", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
       weekend: "Delivering on weekends boosts your Tier priority.", submit: "Submit Availability", sending: "Sending…",
-      openUntil: "Open · closes {t}", closedNext: "Not open yet · opens {t}", closed: "Submissions are closed for this week.",
+      openUntil: "Open · closes {t}", openNextBy: "Open · Submit by {t}", closedNext: "Not open yet · opens {t}", closed: "Submissions are closed for this week.",
       loading: "Loading this week's schedule… Please wait.", notConnected: "Weekly availability is not connected yet. Contact WhatsApp Support for this week's schedule.",
       loadFail: "Could not load this week. Check your connection and try again.", retry: "Try again",
       pickAll: "Choose an option for every available day.", needName: "Enter your full name.", needPhone: "Enter a 10-digit US phone number.",
@@ -51,7 +51,7 @@
       name: "Nombre completo", nameHint: "El nombre que usó en el registro", phone: "Número de teléfono", pin: "PIN de conductor",
       pinHint: "Solo si el almacén le dio un PIN", days: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
       weekend: "Repartir los fines de semana sube su prioridad de nivel (Tier).", submit: "Enviar disponibilidad", sending: "Enviando…",
-      openUntil: "Abierto · cierra {t}", closedNext: "Aún no abre · abre {t}", closed: "El envío está cerrado para esta semana.",
+      openUntil: "Abierto · cierra {t}", openNextBy: "Abierto · Envíe antes del {t}", closedNext: "Aún no abre · abre {t}", closed: "El envío está cerrado para esta semana.",
       loading: "Cargando el horario de esta semana… Espere un momento.", notConnected: "La disponibilidad semanal aún no está conectada. Contacte al Soporte de WhatsApp para el horario de esta semana.",
       loadFail: "No se pudo cargar esta semana. Revise su conexión e intente otra vez.", retry: "Intentar otra vez",
       pickAll: "Elija una opción para cada día disponible.", needName: "Escriba su nombre completo.", needPhone: "Escriba un número de EE. UU. de 10 dígitos.",
@@ -90,7 +90,7 @@
       name: "全名", nameHint: "填入职时用的名字", phone: "电话号码", pin: "司机 PIN",
       pinHint: "仓库给过您 PIN 才需要填", days: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
       weekend: "周末出勤可以提高您的等级优先权。", submit: "提交排班", sending: "正在提交…",
-      openUntil: "开放中 · {t} 截止", closedNext: "还没开放 · {t} 开放提交", closed: "本周排班已经截止。",
+      openUntil: "开放中 · {t} 截止", openNextBy: "开放中 · {t} 前提交", closedNext: "还没开放 · {t} 开放提交", closed: "本周排班已经截止。",
       loading: "正在读取排班…请稍等。", notConnected: "每周排班还没接通。本周排班请联系 WhatsApp 客服。",
       loadFail: "读取失败，请检查网络后再试。", retry: "重试",
       pickAll: "每个可填的日期都要选一个件数。", needName: "请填写全名。", needPhone: "请填写 10 位美国电话号码。",
@@ -443,7 +443,7 @@ function currentWeek() { return asActive(S.selected === "this" ? (S.payload && S
     var info = '<div class="wa-week-info">' +
       '<span class="wa-week-btn-kicker">' + esc(title) + "</span>" +
       '<span class="wa-week-btn-title">' + esc(w ? weekLabel(w) : "—") + "</span>" +
-      '<span class="wa-week-btn-state">' + esc(stateText(w)) + "</span></div>";
+      '<span class="wa-week-btn-state">' + esc(kind === "next" && open && w.closesAt ? t().openNextBy.replace("{t}", when(w.closesAt, true)) : stateText(w)) + "</span></div>";
     var ext = externalUrlFor(w);
     var action = ext
       ? '<a class="wa-cta" href="' + esc(ext) + '">' + esc(x.extBtn) + "</a>"
