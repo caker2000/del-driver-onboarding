@@ -14,7 +14,5 @@
 */
 window.DEL_AVAILABILITY_CONFIG = {
   execUrl: "https://script.google.com/macros/s/AKfycbyQ0LZOgiZRf8jhmstG-127Jcsltoo2VDUvKS5oyVkrk3gQrF0Cvdcx6BSHEcrM8InzeQ/exec",
-  EXTERNAL_WEEKS: {
-    "2026-12-07": "https://forms.gle/YYy21yLoNy1YFLpXA"
-  }
+  EXTERNAL_WEEKS: {}
 };
