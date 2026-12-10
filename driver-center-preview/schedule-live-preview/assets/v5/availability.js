@@ -523,13 +523,9 @@ function currentWeek() { return asActive(S.selected === "this" ? (S.payload && S
       var z = v === "0";
       return "<tr><td>" + esc(x.days[i]) + " · " + esc(dates[i] ? dates[i].md : "") + '</td><td class="' + (z ? "is-zero" : "") + '">' + esc(v) + "</td></tr>";
     }).join("");
-    var firstOnly = !!(w.firstSubmitOnly || r.source === "center-late");
-    var actions = firstOnly
-      ? '<div class="wa-actions"><button type="button" class="wa-btn2" data-wa="back">' + esc(x.backWeeks) + "</button>" +
-        '<a class="wa-btn2" href="index.html">' + esc(x.home) + "</a></div>"
-      : '<div class="wa-actions"><button type="button" class="wa-btn2" data-wa="again">' + esc(x.again) + "</button>" +
-        '<button type="button" class="wa-btn2" data-wa="back">' + esc(x.backWeeks) + "</button>" +
-        '<a class="wa-btn2" href="index.html">' + esc(x.home) + "</a></div>";
+    /* "Change and submit again" button removed from the confirmation screen (Caker 12/9). */
+    var actions = '<div class="wa-actions"><button type="button" class="wa-btn2" data-wa="back">' + esc(x.backWeeks) + "</button>" +
+      '<a class="wa-btn2" href="index.html">' + esc(x.home) + "</a></div>";
     return '<div class="wa-done-icon" aria-hidden="true">✓</div>' + header(w) +
       '<p class="wa-sub"><strong>' + esc(x.done) + "</strong> · " + esc(x.doneSub.replace("{w}", weekLabel(w))) + "</p>" +
       '<div class="wa-conf">' + esc(x.conf) + ": <b>" + esc(r.confirmationId) + "</b><br>" + esc(x.at) + ": " + esc(when(r.submittedAt, true)) +
@@ -581,7 +577,6 @@ function currentWeek() { return asActive(S.selected === "this" ? (S.payload && S
         return;
       }
       if (act === "back") { S.selected = null; S.done = null; S.err = ""; S.picks = {}; S.missing = {}; draw(); return; }
-      if (act === "again") { S.done = null; S.err = ""; draw(); }
       if (act === "retry") load();
     });
     root.addEventListener("input", function (e) {
