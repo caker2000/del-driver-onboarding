@@ -210,7 +210,7 @@ function nsCoreAdminData_(ss, ctx, q) {
   var f = nsNorm(q.name || '');
   var hit = function (r) { return !f || r['Normalized Name'].indexOf(f) >= 0 || nsNorm(r['Driver Name']).indexOf(f) >= 0; };
   var page = Math.max(0, Number(q.page) || 0), per = 50;
-  var L = logs.filter(function (r) { return hit(r) && (q.showInactive || r.Active); }).reverse();
+  var L = logs.filter(function (r) { return hit(r) && (q.showInactive || r.Active); }).sort(function (a, b) { return a['Reported At'] < b['Reported At'] ? 1 : a['Reported At'] > b['Reported At'] ? -1 : b._row - a._row; });
   var pack = function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; }); return o; };
   return {
     user: ctx.user, today: nsTodayIso_(ctx), activeIncidents: logs.filter(function (r) { return r.Active; }).length,
