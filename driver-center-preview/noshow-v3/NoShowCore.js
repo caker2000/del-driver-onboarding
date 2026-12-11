@@ -65,8 +65,10 @@ function nsNeed_(ctx, role) {
 }
 
 // ---- storage ---------------------------------------------------------------
-function nsSheet_(ss, name, head) {
+// Read paths never create tabs (a missing tab reads as empty); only writes create them.
+function nsSheet_(ss, name, head, create) {
   var sh = ss.getSheetByName(name);
+  if (!sh && !create) return { getLastRow: function () { return 0; }, nsVirtual: true };
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, head.length).setValues([head]);
@@ -105,7 +107,7 @@ function nsWriteRow_(sh, head, o) {
 }
 function nsAppend_(sh, head, o) { o._row = sh.getLastRow() + 1; nsWriteRow_(sh, head, o); return o; }
 function nsAudit_(ss, ctx, action, name, id, prev, next, result) {
-  var sh = nsSheet_(ss, NS_TAB_AUDIT, NS_HEAD_AUDIT);
+  var sh = nsSheet_(ss, NS_TAB_AUDIT, NS_HEAD_AUDIT, true);
   nsAppend_(sh, NS_HEAD_AUDIT, { Timestamp: nsStamp_(nsNow_(ctx)), Action: action, 'Driver Name': name || '', 'Record ID': id || '',
     'Previous Value': prev || '', 'New Value': next || '', 'Operated By': ctx.user || '(unverified)', Result: result || 'OK' });
 }
@@ -166,7 +168,7 @@ function nsCoreSubmit_(ss, ctx, name, status, opts) {
     throw nsErr_('SAME_NAME', 'More than one driver is named "' + clean + '". Ask an admin to verify who it is before recording.');
   var res = nsWithLock_(function () {
     var today = nsTodayIso_(ctx), now = nsNow_(ctx);
-    var logSh = nsSheet_(ss, NS_TAB_LOG, NS_HEAD_LOG), banSh = nsSheet_(ss, NS_TAB_BAN, NS_HEAD_BAN);
+    var logSh = nsSheet_(ss, NS_TAB_LOG, NS_HEAD_LOG, true), banSh = nsSheet_(ss, NS_TAB_BAN, NS_HEAD_BAN, true);
     var rows = nsReadLogSince_(logSh, nsWindowStart_(today));      // fresh read under the lock
     var bans = nsReadAll_(banSh, NS_HEAD_BAN).filter(function (b) { return b.Active; });
     if (!opts.confirmSimilar) {
