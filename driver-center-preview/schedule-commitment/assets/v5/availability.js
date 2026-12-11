@@ -46,7 +46,7 @@
       progress: "{n}/{t} completed",
       missingDays: "Not filled: {d}",
       commitTitle: "Schedule Commitment", commitSub: "Required before submitting your availability.",
-      commitText: "I understand that submitting my weekly schedule is a commitment to work on the selected days. Route assignments are based on operational needs. No-shows or last-minute cancellations may affect my future scheduling priority.",
+      commitText: "I understand that submitting my weekly schedule is a commitment to work on the selected days. Route assignments are based on operational needs. No-shows or last-minute cancellations may affect my future scheduling priority. Unexcused no-shows may result in a relocation driver fee being charged to me.",
       needCommit: "Please check the Schedule Commitment box before submitting."
     },
     es: {
@@ -88,7 +88,7 @@
       progress: "{n}/{t} completados",
       missingDays: "Sin elegir: {d}",
       commitTitle: "Compromiso de horario", commitSub: "Obligatorio antes de enviar su disponibilidad.",
-      commitText: "Entiendo que enviar mi horario semanal es un compromiso de trabajar los días seleccionados. La asignación de rutas depende de las necesidades operativas. Las ausencias o cancelaciones de último momento pueden afectar mi prioridad en la programación futura.",
+      commitText: "Entiendo que enviar mi horario semanal es un compromiso de trabajar los días seleccionados. La asignación de rutas depende de las necesidades operativas. Las ausencias o cancelaciones de último momento pueden afectar mi prioridad en la programación futura. Las ausencias injustificadas pueden resultar en un cargo por el conductor de reemplazo (relocation driver).",
       needCommit: "Marque la casilla de Compromiso de horario antes de enviar."
     },
     zh: {
@@ -130,7 +130,7 @@
       progress: "已完成 {n}/{t}",
       missingDays: "还没选：{d}",
       commitTitle: "排班承诺", commitSub: "提交可出勤时间前必须勾选。",
-      commitText: "我明白，提交每周排班即表示承诺在所选日期出勤。路线安排以运营需要为准。缺勤或临时取消可能会影响我之后的排班优先级。",
+      commitText: "我明白，提交每周排班即表示承诺在所选日期出勤。路线安排以运营需要为准。缺勤或临时取消可能会影响我之后的排班优先级。无故不来可能会被收取调派替班司机的费用。",
       needCommit: "请先勾选「排班承诺」再提交。"
     }
   };
