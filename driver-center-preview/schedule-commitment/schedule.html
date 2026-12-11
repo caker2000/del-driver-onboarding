@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#172B45">
+  <meta name="description" content="DEL × SpeedX Fayetteville driver instructions. Short how-to pages for the warehouse.">
+  <title>TEST · Weekly Schedule · Commitment preview · DEL × SpeedX FAY</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="stylesheet" href="assets/availability.css?v=commit1">
+  <script src="assets/availability-config.js?v=commit1"></script>
+  <script>
+    /* Start the schedule request right away (read-only GET), before the rest of the page loads. */
+    (function () {
+      try {
+        var u = String((window.DEL_AVAILABILITY_CONFIG || {}).execUrl || "");
+        if (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) {
+          var p = fetch(u + "?t=" + Date.now(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) { return r.json(); });
+          p.catch(function () {});
+          window.__availPre = { t: Date.now(), p: p };
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/v5/v5.css?v=20261207p13">
+</head>
+<body data-page="schedule">
+  <div id="test-banner" style="position:relative;z-index:9999;background:#B42318;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 12px;text-align:center">
+    <span data-l="zh">测试预览（排班承诺勾选框）· 提交只写进测试表，不进正式排班表</span>
+    <span data-l="en">TEST PREVIEW (Schedule Commitment) · submissions go to a TEST sheet only, not the real schedule</span>
+    <span data-l="es">VISTA DE PRUEBA (Compromiso de horario) · los envíos van solo a una hoja de PRUEBA</span>
+  </div>
+  <script>
+    (function () {
+      var m = /[?&]lang=(en|es|zh)/.exec(location.search), l = m ? m[1] : "";
+      if (!l) { try { l = localStorage.getItem("del-driver-lang") || ""; } catch (e) {} }
+      if (["en","es","zh"].indexOf(l) < 0) l = "zh";
+      [].forEach.call(document.querySelectorAll("#test-banner [data-l]"), function (n) { n.style.display = n.getAttribute("data-l") === l ? "inline" : "none"; });
+      // Other pages are not part of this preview: send nav links to the live Driver Center.
+      document.addEventListener("click", function (e) {
+        var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!a) return;
+        var h = a.getAttribute("href") || "";
+        if (/^(https?:|mailto:|tel:|#)/.test(h) || /^schedule\.html/.test(h)) return;
+        e.preventDefault(); location.href = "https://del-express.github.io/del-driver-center/" + h;
+      }, true);
+    })();
+  </script>
+  <div id="app"></div>
+  <noscript>
+    <div class="noscript">
+      <p><strong>DEL × SpeedX FAY Driver Center</strong></p>
+      <p>Turn on JavaScript to read these instructions.</p>
+      <p>Active JavaScript para leer estas instrucciones.</p>
+    </div>
+  </noscript>
+  <script src="assets/config.js?v=10"></script>
+  <script src="assets/announcements.js?v=2"></script>
+  <script src="assets/schedule-links.js?v=2"></script>
+  <script src="v3/settings.js?v=2"></script>
+  <script src="assets/v5/availability.js?v=commit1"></script>
+  <script src="assets/content.js?v=13"></script>
+  <script src="assets/v5/pudo-content.js?v=20261206v8"></script>
+  <script src="assets/v5/pickup-content.js?v=20261206v8"></script>
+  <script src="assets/v5/pickup-page.js?v=20261206v8"></script>
+  <script src="assets/v5/app.js?v=20261209d"></script>
+</body>
+</html>
