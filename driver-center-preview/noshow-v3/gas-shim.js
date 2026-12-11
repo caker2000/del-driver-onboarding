@@ -5,6 +5,10 @@
   Sheet.prototype.getName = function () { return this.name; };
   Sheet.prototype.getLastRow = function () { for (var i = this.rows.length; i > 0; i--) if (this.rows[i - 1] && this.rows[i - 1].some(function (x) { return x !== '' && x != null; })) return i; return 0; };
   Sheet.prototype.setFrozenRows = function () {};
+  Sheet.prototype.hideColumns = function (c) { (this.hidden = this.hidden || []).push(c); };
+  Sheet.prototype.getProtections = function () { return this.prot || []; };
+  Sheet.prototype.protect = function () { var sh = this, p = { warn: false, setDescription: function () { return p; }, setWarningOnly: function (b) { p.warn = b; return p; } }; sh.prot = [p]; return p; };
+
   Sheet.prototype.getRange = function (r, c, nr, nc) {
     var sh = this; nr = nr || 1; nc = nc || 1;
     var rng = {
@@ -18,9 +22,10 @@
   function SS() { this.sheets = {}; this.order = []; }
   SS.prototype.getSheetByName = function (n) { return this.sheets[n] || null; };
   SS.prototype.insertSheet = function (n) { var s = new Sheet(n); this.sheets[n] = s; this.order.push(n); return s; };
+  G.__pt = 1;
   SS.prototype.getSheets = function () { var me = this; return this.order.map(function (n) { return me.sheets[n]; }); };
   var active = new SS();
-  G.SpreadsheetApp = { getActive: function () { return active; }, flush: function () {}, __reset: function () { active = new SS(); return active; }, __new: function () { return new SS(); } };
+  G.SpreadsheetApp = { getActive: function () { return active; }, flush: function () {}, __reset: function () { active = new SS(); return active; }, __new: function () { return new SS(); }, ProtectionType: { SHEET: 'SHEET', RANGE: 'RANGE' } };
 
   function parts(d, tz) {
     var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });

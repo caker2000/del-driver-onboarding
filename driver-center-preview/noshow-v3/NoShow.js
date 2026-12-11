@@ -4,12 +4,10 @@
 // Menu items are added by addDispatchMenu_() (Dispatch code). No onOpen here.
 //
 // Script Properties:
-//   NOSHOW_ADMIN_EMAILS    comma-separated Admin emails (falls back to ADMIN_EMAILS). Never empty → nobody is Admin.
-//   NOSHOW_MANAGER_EMAILS  optional; if set only these (and admins) may submit. Empty = any signed-in user of the sheet.
+//   NOSHOW_ADMIN_EMAILS    Admin emails. Caker's decision: caker218@gmail.com only. Empty → nobody is Admin (no fallback).
+//   NOSHOW_MANAGER_EMAILS  optional; if set only these (and the Admin) may submit. Empty = any signed-in user of the sheet.
 //   NOSHOW_SAME_NAME       optional; names shared by 2+ drivers, separated by |  → submit refused, admin verifies.
-//   NOSHOW_API_URL         optional (recommended for go-live): /exec URL of the "DEL No-Show API" web app.
-//                          When set, every read/write goes through that web app (runs as the data owner,
-//                          verifies the caller's Google identity) and the backend tabs can be locked.
+// Storage: option 3.A — one tab 「🔴 No-Show Log」 inside the Assignment Sheet (no separate web app).
 // ===================================================================
 
 function nsOpenSidebar() {
@@ -18,7 +16,7 @@ function nsOpenSidebar() {
 function nsOpenAdmin() {
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutputFromFile('NoShowAdmin').setWidth(980).setHeight(640), 'No-Show Admin');
 }
-function nsProps_() { var p = PropertiesService.getScriptProperties().getProperties(); if (!p.NOSHOW_ADMIN_EMAILS) p.NOSHOW_ADMIN_EMAILS = p.ADMIN_EMAILS || ''; return p; }
+function nsProps_() { return PropertiesService.getScriptProperties().getProperties(); }
 // Identity: Session.getActiveUser() of the person who clicked (the sidebar runs as them).
 // '' when Google won't say → treated as unverified (no writes, never Admin, never "script owner").
 function nsLocalCtx_() {
@@ -27,14 +25,8 @@ function nsLocalCtx_() {
   return { user: me, role: nsRoleFor_(me, props), props: props };
 }
 function nsCall_(action, args) {
-  var url = PropertiesService.getScriptProperties().getProperty('NOSHOW_API_URL');
-  if (!url) { var ctx = nsLocalCtx_(); return nsSafe_(function () { return nsDispatch_(SpreadsheetApp.getActive(), ctx, action, args); }); }
-  try {
-    var resp = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
-      payload: JSON.stringify({ action: action, args: args || [], token: ScriptApp.getOAuthToken() }) });
-    if (resp.getResponseCode() !== 200) return { ok: false, code: 'NETWORK', error: 'No-Show server error ' + resp.getResponseCode() + '. Try again.' };
-    return JSON.parse(resp.getContentText());
-  } catch (e) { return { ok: false, code: 'NETWORK', error: 'Could not reach the No-Show server. Try again.' }; }
+  var ctx = nsLocalCtx_();
+  return nsSafe_(function () { return nsDispatch_(SpreadsheetApp.getActive(), ctx, action, args); });
 }
 
 // ---- called from NoShowSidebar.html ----

@@ -13,6 +13,11 @@ body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"PingFang SC","Micr
 .pane h2 small{font-weight:400;color:#6b7280}
 .side iframe{width:300px;height:860px;border:0;display:block}
 .adm{max-width:100%;overflow:auto}.adm iframe{width:980px;height:640px;border:0;display:block}
+.bk{width:min(1660px,96vw)}.bkwrap{overflow:auto;max-height:420px}
+#bk{border-collapse:collapse;font-size:11.5px;white-space:nowrap}#bk td,#bk th{border:1px solid #e3e8ef;padding:3px 6px}#bk th{background:#fdf6d8;position:sticky;top:0}
+#bk th.hid,#bk td.hid{background:#f3f4f6;color:#6b7280}#bk tr.t-BAN td:first-child{color:#c81e1e;font-weight:700}#bk tr.t-AUDIT td:first-child{color:#6b7280}#bk tr.t-INCIDENT td:first-child{color:#1a56db;font-weight:700}
+#bk tr.off td{color:#9ca3af;text-decoration:line-through}#bk tr.off td:first-child{text-decoration:none}
+.bknote{padding:6px 10px;font-size:12px;color:#6b7280}
 .howto{max-width:980px;margin:0 auto 18px;padding:0 14px;font-size:13px;color:#374151}
 .howto li{margin:2px 0}
 </style></head><body>
@@ -22,7 +27,7 @@ body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"PingFang SC","Micr
     <select id="who">
       <option value="lisa.manager@example.com">Manager A · lisa.manager@example.com</option>
       <option value="tom.manager@example.com">Manager B · tom.manager@example.com</option>
-      <option value="caker@example.com">Admin · caker@example.com</option>
+      <option value="caker218@gmail.com">Admin · caker218@gmail.com</option>
       <option value="">未识别身份 (Google 不给 email)</option>
     </select></span>
   <button id="other" title="模拟另一位经理同时登记同一个司机">模拟：另一位经理刚登记了 “Marcus Hill”</button>
@@ -39,6 +44,9 @@ body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"PingFang SC","Micr
   <div class="pane side"><h2>🔴 No-Show List <small>菜单 DEL Dispatch → 🔴 No-Show List</small></h2><iframe id="fNs" title="No-Show List sidebar"></iframe></div>
   <div class="pane side"><h2>Available Drivers <small>菜单 DEL Dispatch → Available Drivers</small></h2><iframe id="fAd" title="Available Drivers sidebar"></iframe></div>
   <div class="pane adm"><h2>🛡️ No-Show Admin <small>菜单 DEL Dispatch → Admin: No-Show records…（弹窗）</small></h2><iframe id="fAdm" title="Admin"></iframe></div>
+  <div class="pane bk"><h2>🔴 No-Show Log <small>后台唯一分表（在 Assignment Sheet 里）· Record Type = INCIDENT / BAN / AUDIT · 灰色列为隐藏的技术列</small></h2>
+    <div class="bkwrap"><table id="bk"></table></div>
+    <div class="bknote">上线后：整张分表加「编辑时显示警告」保护，Normalized Name、Version 两列隐藏。仅警告，有编辑权限的经理仍能强行手动改；Audit Log 是追加行，能看出之后的改动，但挡不住手动改。</div></div>
 </div>
 <script src="gas-shim.js"></script>
 <script src="NoShowCore.js"></script>

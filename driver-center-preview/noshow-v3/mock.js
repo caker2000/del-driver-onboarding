@@ -3,7 +3,7 @@
   var OFFSET = 0, NET_DOWN = false, DAY = 86400000;
   var _nsNow = nsNow_;
   nsNow_ = function (ctx) { return (ctx && ctx.now) ? ctx.now : new Date(Date.now() + OFFSET); };
-  __props = { NOSHOW_ADMIN_EMAILS: 'caker@example.com', NOSHOW_SAME_NAME: 'John Smith' };
+  __props = { NOSHOW_ADMIN_EMAILS: 'caker218@gmail.com', NOSHOW_SAME_NAME: 'John Smith' };
   __email = 'lisa.manager@example.com';
 
   function seed() {
@@ -68,6 +68,17 @@
     (CACHE[id] ? Promise.resolve(CACHE[id]) : fetch(SRC[id]).then(function (r) { return r.text(); })).then(function (h) { CACHE[id] = h; f.srcdoc = inject(h); });
   }
   function loadAll() { ['fNs', 'fAd', 'fAdm'].forEach(load); }
+  function renderBackend() {
+    var sh = SpreadsheetApp.getActive().getSheetByName(NS_TAB), t = document.getElementById('bk');
+    if (!sh) { t.innerHTML = ''; return; }
+    var hid = sh.hidden || [], rows = sh.rows, iA = NS_HEAD.indexOf('Active'), iT = 0;
+    t.innerHTML = '<tr><th>#</th>' + NS_HEAD.map(function (h, i) { return '<th class="' + (hid.indexOf(i + 1) >= 0 ? 'hid' : '') + '">' + h + (hid.indexOf(i + 1) >= 0 ? ' (隐藏)' : '') + '</th>'; }).join('') + '</tr>' +
+      rows.slice(1).map(function (r, k) {
+        var off = (r[iT] === 'INCIDENT' || r[iT] === 'BAN') && String(r[iA]).toUpperCase() !== 'TRUE';
+        return '<tr class="t-' + r[iT] + (off ? ' off' : '') + '"><td>' + (k + 2) + '</td>' + NS_HEAD.map(function (h, i) { return '<td class="' + (hid.indexOf(i + 1) >= 0 ? 'hid' : '') + '">' + String(r[i] == null ? '' : r[i]).replace(/</g, '&lt;') + '</td>'; }).join('') + '</tr>';
+      }).join('');
+  }
+  setInterval(renderBackend, 1000);
   document.getElementById('who').onchange = function () { __email = this.value; loadAll(); };
   document.getElementById('net').onclick = function () { NET_DOWN = !NET_DOWN; this.textContent = '模拟断网：' + (NET_DOWN ? '开' : '关'); this.className = NET_DOWN ? 'on' : ''; };
   document.getElementById('tomorrow').onclick = function () { OFFSET += DAY; try { CacheService.getScriptCache().remove('ns_sum'); } catch (e) {} this.textContent = '跳到明天（已前进 ' + Math.round(OFFSET / DAY) + ' 天）'; };
