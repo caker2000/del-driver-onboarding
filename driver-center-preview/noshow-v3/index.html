@@ -23,27 +23,19 @@ body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"PingFang SC","Micr
 </style></head><body>
 <div class="banner">UI 预览 · 假数据 · 不连接任何真表（MOCK PREVIEW — FAKE DATA ONLY）</div>
 <div class="ctl">
-  <span><span class="k">当前登录身份 Signed-in as:</span>
-    <select id="who">
-      <option value="lisa.manager@example.com">Manager A · lisa.manager@example.com</option>
-      <option value="tom.manager@example.com">Manager B · tom.manager@example.com</option>
-      <option value="caker218@gmail.com">Admin · caker218@gmail.com</option>
-      <option value="">未识别身份 (Google 不给 email)</option>
-    </select></span>
   <button id="other" title="模拟另一位经理同时登记同一个司机">模拟：另一位经理刚登记了 “Marcus Hill”</button>
   <button id="net">模拟断网：关</button>
   <button id="tomorrow">跳到明天（跨天）</button>
   <button id="reset">重置假数据</button>
 </div>
 <div class="howto"><ol>
-<li><b>No-Show List 侧栏</b>（左）：输入司机名，选 4 种状态之一，点 Submit。选 ⛔ Banned 会先弹确认窗。同一司机同一天再登记会提示重复。输入“Carlos Martines”这类相近名会提示确认。</li>
-<li><b>Available Drivers 侧栏</b>（中）：登记后约 5 秒内自动出现黄/红 Incident 标记，点标记看最近 30 天明细；被封禁的司机划线移到最底下，不算人数；左边路线表里排了被封禁司机会出现红色警告。</li>
-<li><b>Admin 后台</b>（右/下）：切换身份到 Admin 才能用。可以改状态、撤销、Unban、清空单个司机、Clear All（要输入 CLEAR）、看 Audit Log。用经理身份打开会被服务端拒绝。</li>
+<li><b>🔴 No-Show List 侧栏</b>：输入司机名，选 4 种状态之一，点 Submit。选 ⛔ Banned 会先弹确认窗。同一司机同一天再登记会提示重复。相近名字会提示确认。</li>
+<li>Today's List 每条右边有 <b>Undo</b>；Banned List 每条右边有 <b>Unban</b>。第三个标签 <b>History</b> 里可以改状态、Undo、Clear driver、Clear All（要输入 CLEAR）、看 Audit Log。不区分 Admin，能打开表格的人都能操作；不记录是谁登记的。</li>
+<li><b>Available Drivers 侧栏</b>：登记后约 5 秒内自动出现黄/红 Incident 标记，点标记看最近 30 天明细；被封禁的司机划线移到最底下；左边路线表里排了被封禁司机会出现红色警告。</li>
 </ol></div>
 <div class="panes">
   <div class="pane side"><h2>🔴 No-Show List <small>菜单 DEL Dispatch → 🔴 No-Show List</small></h2><iframe id="fNs" title="No-Show List sidebar"></iframe></div>
   <div class="pane side"><h2>Available Drivers <small>菜单 DEL Dispatch → Available Drivers</small></h2><iframe id="fAd" title="Available Drivers sidebar"></iframe></div>
-  <div class="pane adm"><h2>🛡️ No-Show Admin <small>菜单 DEL Dispatch → Admin: No-Show records…（弹窗）</small></h2><iframe id="fAdm" title="Admin"></iframe></div>
   <div class="pane bk"><h2>🔴 No-Show Log <small>后台唯一分表（在 Assignment Sheet 里）· Record Type = INCIDENT / BAN / AUDIT · 灰色列为隐藏的技术列</small></h2>
     <div class="bkwrap"><table id="bk"></table></div>
     <div class="bknote">上线后：整张分表加「编辑时显示警告」保护，Normalized Name、Version 两列隐藏。仅警告，有编辑权限的经理仍能强行手动改；Audit Log 是追加行，能看出之后的改动，但挡不住手动改。</div></div>

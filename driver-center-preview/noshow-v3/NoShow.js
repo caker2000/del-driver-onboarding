@@ -1,45 +1,39 @@
 // ===================================================================
 // DEL No-Show List Add-on V3.0 — sheet-bound part (Assignment Sheet project).
-// Needs NoShowCore.gs, NoShowSidebar.html, NoShowAdmin.html in the same project.
+// Needs NoShowCore.gs and NoShowSidebar.html in the same project.
 // Menu items are added by addDispatchMenu_() (Dispatch code). No onOpen here.
-//
-// Script Properties:
-//   NOSHOW_ADMIN_EMAILS    Admin emails. Caker's decision: caker218@gmail.com only. Empty → nobody is Admin (no fallback).
-//   NOSHOW_MANAGER_EMAILS  optional; if set only these (and the Admin) may submit. Empty = any signed-in user of the sheet.
-//   NOSHOW_SAME_NAME       optional; names shared by 2+ drivers, separated by |  → submit refused, admin verifies.
-// Storage: option 3.A — one tab 「🔴 No-Show Log」 inside the Assignment Sheet (no separate web app).
+// No Admin, no roles, no identity: anyone who can open the sheet can report, undo,
+// edit, ban, unban and clear. No script properties are required.
+// Storage: one tab 「🔴 No-Show Log」 inside the Assignment Sheet (option 3.A).
 // ===================================================================
 
 function nsOpenSidebar() {
   SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutputFromFile('NoShowSidebar').setTitle('No-Show List'));
 }
-function nsOpenAdmin() {
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutputFromFile('NoShowAdmin').setWidth(980).setHeight(640), 'No-Show Admin');
-}
-function nsProps_() { return PropertiesService.getScriptProperties().getProperties(); }
-// Identity: Session.getActiveUser() of the person who clicked (the sidebar runs as them).
-// '' when Google won't say → treated as unverified (no writes, never Admin, never "script owner").
-function nsLocalCtx_() {
-  var props = nsProps_(), me = '';
-  try { me = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
-  return { user: me, role: nsRoleFor_(me, props), props: props };
-}
 function nsCall_(action, args) {
-  var ctx = nsLocalCtx_();
+  var ctx = {};
   return nsSafe_(function () { return nsDispatch_(SpreadsheetApp.getActive(), ctx, action, args); });
 }
 
 // ---- called from NoShowSidebar.html ----
 function nsGetState() { return nsCall_('state', []); }
 function nsSubmit(name, status, opts) { return nsCall_('submit', [name, status, opts || {}]); }
-// ---- called from NoShowAdmin.html (every one re-checks Admin on the server) ----
-function nsAdminData(q) { return nsCall_('adminData', [q || {}]); }
-function nsAdminEdit(id, status, version) { return nsCall_('edit', [id, status, version]); }
-function nsAdminRevoke(id, version) { return nsCall_('revoke', [id, version]); }
-function nsAdminUnban(id, version) { return nsCall_('unban', [id, version]); }
-function nsAdminClearDriver(name) { return nsCall_('clearDriver', [name]); }
-function nsAdminClearAllPreview() { return nsCall_('clearAllPreview', []); }
-function nsAdminClearAll(typed, sig) { return nsCall_('clearAll', [typed, sig]); }
+function nsHistory(q) { return nsCall_('history', [q || {}]); }
+function nsEdit(id, status, version) { return nsCall_('edit', [id, status, version]); }
+function nsRevoke(id, version) { return nsCall_('revoke', [id, version]); }
+function nsUnban(id, version) { return nsCall_('unban', [id, version]); }
+function nsClearDriver(name) { return nsCall_('clearDriver', [name]); }
+function nsClearAllPreview() { return nsCall_('clearAllPreview', []); }
+function nsClearAll(typed, sig) { return nsCall_('clearAll', [typed, sig]); }
+
+// One-time setup (optional, from the editor): create the empty backend tab with header,
+// warning-only protection and hidden technical columns. Writes no records.
+function nsSetupBackend() {
+  var sh = nsSheet_(SpreadsheetApp.getActive(), true);
+  try { nsProtectTab_(sh); } catch (e) {}
+  try { nsHideTechCols_(sh); } catch (e) {}
+  return sh.getName();
+}
 
 // ---- Available Drivers integration (called inside getDispatchData) ----
 // Cached 15 s per script; any write invalidates. Failure never breaks the Available Drivers sidebar.

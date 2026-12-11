@@ -14,10 +14,11 @@ var NS_VERSION = '2026-12-11.1';
 var NS_TZ = 'America/New_York';
 // ONE backend tab for everything (Caker 12/11: "只能有一张表"). Record Type = INCIDENT | BAN | AUDIT.
 var NS_TAB = '🔴 No-Show Log';
-var NS_HEAD = ['Record Type', 'Record ID', 'Date', 'Driver Name', 'Normalized Name', 'Status', 'Reported At', 'Reported By', 'Active',
-  'Last Updated At', 'Last Updated By', 'Cleared At', 'Cleared By', 'Version',
-  'Banned At', 'Banned By', 'Unbanned At', 'Unbanned By',
-  'Timestamp', 'Action', 'Previous Value', 'New Value', 'Operated By', 'Result'];
+// No "who" columns (Caker 12/11: "谁report也去掉"). No roles: anyone who can open the sheet can do everything.
+var NS_HEAD = ['Record Type', 'Record ID', 'Date', 'Driver Name', 'Normalized Name', 'Status', 'Reported At', 'Active',
+  'Last Updated At', 'Cleared At', 'Version',
+  'Banned At', 'Unbanned At',
+  'Timestamp', 'Action', 'Previous Value', 'New Value', 'Result'];
 var NS_T_INC = 'INCIDENT', NS_T_BAN = 'BAN', NS_T_AUDIT = 'AUDIT';
 var NS_INCIDENT = ['No-show', 'Route Refusal', 'Late Cancellation'];
 var NS_BANNED = 'Banned';
@@ -46,27 +47,6 @@ function nsLev_(a, b) {
   for (i = 1; i <= a.length; i++) { var cur = [i]; for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
   return prev[b.length];
 }
-
-// ---- roles -----------------------------------------------------------------
-// ctx.user = verified email ('' when Google would not tell us). Never defaults to Admin.
-function nsList_(s) { return String(s || '').toLowerCase().split(/[\s,;]+/).filter(String); }
-function nsRoleFor_(email, props) {
-  email = String(email || '').toLowerCase().trim();
-  if (!email) return 'none';
-  var admins = nsList_(props.NOSHOW_ADMIN_EMAILS), managers = nsList_(props.NOSHOW_MANAGER_EMAILS);
-  if (admins.indexOf(email) >= 0) return 'admin';
-  if (!managers.length || managers.indexOf(email) >= 0) return 'manager';   // empty list = any signed-in editor of the sheet
-  return 'none';
-}
-function nsNeed_(ctx, role) {
-  if (!ctx.user) throw nsErr_('NO_IDENTITY', 'Could not verify your Google account. Close and reopen the sheet signed in with your own account, then try again.');
-  if (role === 'admin' && ctx.role !== 'admin') throw nsErr_('NOT_ADMIN', 'Admin only. ' + ctx.user + ' is not a No-Show admin.');
-  if (ctx.role !== 'admin' && ctx.role !== 'manager') throw nsErr_('NOT_MANAGER', ctx.user + ' is not allowed to submit No-Show records.');
-}
-
-// Technical columns hidden to reduce clutter (unhide any time; hiding is not protection).
-var NS_HIDE_COLS = ['Normalized Name', 'Version'];
-function nsHideTechCols_(sh) { NS_HIDE_COLS.forEach(function (h) { sh.hideColumns(NS_HEAD.indexOf(h) + 1); }); }
 
 // ---- storage (single tab) ----------------------------------------------------
 // Read paths never create the tab (a missing tab reads as empty); only writes create it.
@@ -122,13 +102,16 @@ function nsWriteRow_(sh, o) { sh.getRange(o._row, 1, 1, NS_HEAD.length).setNumbe
 function nsAppend_(sh, o) { o._row = sh.getLastRow() + 1; nsWriteRow_(sh, o); return o; }
 function nsAudit_(ss, ctx, action, name, id, prev, next, result) {
   nsAppend_(nsSheet_(ss, true), { 'Record Type': NS_T_AUDIT, Timestamp: nsStamp_(nsNow_(ctx)), Action: action, 'Driver Name': name || '', 'Record ID': id || '',
-    'Previous Value': prev || '', 'New Value': next || '', 'Operated By': ctx.user || '(unverified)', Result: result || 'OK' });
+    'Previous Value': prev || '', 'New Value': next || '', Result: result || 'OK' });
 }
+// Technical columns hidden to reduce clutter (unhide any time; hiding is not protection).
+var NS_HIDE_COLS = ['Normalized Name', 'Version'];
+function nsHideTechCols_(sh) { NS_HIDE_COLS.forEach(function (h) { sh.hideColumns(NS_HEAD.indexOf(h) + 1); }); }
 // Warning-only protection (the sidebar writes as the manager, so a hard lock would block managers too).
 function nsProtectTab_(sh) {
   var ps = sh.getProtections(SpreadsheetApp.ProtectionType.SHEET);
   if (ps.length) return ps[0];
-  var p = sh.protect().setDescription('No-Show backend data — edit only through the Admin dialog');
+  var p = sh.protect().setDescription('No-Show backend data — change only through the No-Show sidebar');
   p.setWarningOnly(true);
   return p;
 }
@@ -142,8 +125,6 @@ function nsInvalidate_() { try { CacheService.getScriptCache().remove('ns_sum');
 
 // ---- read models -----------------------------------------------------------
 function nsActiveBans_(ss) { return nsReadType_(ss, NS_T_BAN).filter(function (b) { return b.Active; }); }
-// Script property NOSHOW_SAME_NAME = names shared by 2+ drivers, separated by |  (e.g. "John Smith|Maria Lopez").
-function nsAmbiguous_(props) { return String(props.NOSHOW_SAME_NAME || '').split('|').map(nsNorm).filter(String); }
 
 // State for the No-Show sidebar (Manager view).
 function nsCoreState_(ss, ctx) {
@@ -152,14 +133,14 @@ function nsCoreState_(ss, ctx) {
   var bans = nsActiveBans_(ss);
   var todays = rows.filter(function (r) { return r.Active && r.Date === today; })
     .sort(function (a, b) { return a['Reported At'] < b['Reported At'] ? 1 : -1; })
-    .map(function (r) { return { id: r['Record ID'], name: r['Driver Name'], status: r.Status, time: String(r['Reported At']).slice(11, 16), by: r['Reported By'] }; });
+    .map(function (r) { return { id: r['Record ID'], name: r['Driver Name'], status: r.Status, time: String(r['Reported At']).slice(11, 16), version: r.Version }; });
   var seen = {}, names = [];
   rows.concat(bans).forEach(function (r) { var n = r['Normalized Name']; if (n && !seen[n]) { seen[n] = 1; names.push(r['Driver Name']); } });
   return {
     today: today, todayCount: todays.length, bannedCount: bans.length, todayList: todays,
     banned: bans.sort(function (a, b) { return a['Banned At'] < b['Banned At'] ? 1 : -1; })
-      .map(function (b) { return { id: b['Record ID'], name: b['Driver Name'], date: String(b['Banned At']).slice(0, 10) }; }),
-    names: names.sort(), user: ctx.user || '', role: ctx.role, syncedAt: nsFmt_(nsNow_(ctx), 'HH:mm:ss'), version: NS_VERSION
+      .map(function (b) { return { id: b['Record ID'], name: b['Driver Name'], date: String(b['Banned At']).slice(0, 10), version: b.Version }; }),
+    names: names.sort(), syncedAt: nsFmt_(nsNow_(ctx), 'HH:mm:ss'), version: NS_VERSION
   };
 }
 
@@ -179,15 +160,12 @@ function nsSimilar_(norm, knownNorms) {
 // opts: { confirmBan: bool, confirmSimilar: bool }
 function nsCoreSubmit_(ss, ctx, name, status, opts) {
   opts = opts || {};
-  nsNeed_(ctx, 'manager');
   var clean = nsClean(name), norm = nsNorm(name);
   if (!clean) throw nsErr_('NO_NAME', 'Enter the driver\'s full name.');
   if (clean.length > 80) throw nsErr_('BAD_NAME', 'Name is too long (max 80 characters).');
   if (!/[a-zA-Z\u00c0-\u024f\u4e00-\u9fff]/.test(clean)) throw nsErr_('BAD_NAME', 'That does not look like a name.');
   if (NS_INCIDENT.indexOf(status) < 0 && status !== NS_BANNED) throw nsErr_('BAD_STATUS', 'Pick a status.');
   if (status === NS_BANNED && !opts.confirmBan) throw nsErr_('NEED_CONFIRM', 'Are you sure you want to ban ' + clean + ' from future assignments?');
-  if ((ctx.props && nsAmbiguous_(ctx.props).indexOf(norm) >= 0))
-    throw nsErr_('SAME_NAME', 'More than one driver is named "' + clean + '". Ask an admin to verify who it is before recording.');
   var res = nsWithLock_(function () {
     var today = nsTodayIso_(ctx), now = nsNow_(ctx);
     var logSh = nsSheet_(ss, true), banSh = logSh;
@@ -202,15 +180,15 @@ function nsCoreSubmit_(ss, ctx, name, status, opts) {
     if (status === NS_BANNED) {
       if (bans.some(function (b) { return b['Normalized Name'] === norm; })) throw nsErr_('ALREADY_BANNED', 'This driver is already banned.');
       var b = nsAppend_(banSh, { 'Record Type': NS_T_BAN, 'Record ID': nsNewId_('BAN', now), 'Driver Name': clean, 'Normalized Name': norm, 'Banned At': nsStamp_(now),
-        'Banned By': ctx.user, Active: true, 'Unbanned At': '', 'Unbanned By': '', Version: 1 });
+        Active: true, 'Unbanned At': '', Version: 1 });
       nsAudit_(ss, ctx, 'BAN', clean, b['Record ID'], '', 'BANNED', 'OK');
       return { message: clean + ' is banned.' };
     }
     var dup = rows.filter(function (r) { return r.Active && r.Date === today && r['Normalized Name'] === norm; })[0];
-    if (dup) throw nsErr_('DUPLICATE', 'This driver has already been reported today. (' + dup.Status + ' at ' + String(dup['Reported At']).slice(11, 16) + (dup['Reported By'] ? ' by ' + dup['Reported By'] : '') + ')', { status: dup.Status, time: dup['Reported At'] });
+    if (dup) throw nsErr_('DUPLICATE', 'This driver has already been reported today. (' + dup.Status + ' at ' + String(dup['Reported At']).slice(11, 16) + ')', { status: dup.Status, time: dup['Reported At'] });
     var o = nsAppend_(logSh, { 'Record Type': NS_T_INC, 'Record ID': nsNewId_('NS', now), Date: today, 'Driver Name': clean, 'Normalized Name': norm, Status: status,
-      'Reported At': nsStamp_(now), 'Reported By': ctx.user, Active: true, 'Last Updated At': nsStamp_(now), 'Last Updated By': ctx.user,
-      'Cleared At': '', 'Cleared By': '', Version: 1 });
+      'Reported At': nsStamp_(now), Active: true, 'Last Updated At': nsStamp_(now),
+      'Cleared At': '', Version: 1 });
     nsAudit_(ss, ctx, 'ADD', clean, o['Record ID'], '', status, 'OK');
     return { message: 'Submitted successfully' };
   });
@@ -219,39 +197,42 @@ function nsCoreSubmit_(ss, ctx, name, status, opts) {
   return res;
 }
 
-// ---- Admin -----------------------------------------------------------------
-function nsAdminGuard_(ss, ctx, action, name) {
-  try { nsNeed_(ctx, 'admin'); }
-  catch (e) { if (ctx.user) { try { nsWithLock_(function () { nsAudit_(ss, ctx, action, name || '', '', '', '', 'DENIED: not admin'); }); } catch (x) {} } throw e; }
-}
-function nsCoreAdminData_(ss, ctx, q) {
-  nsAdminGuard_(ss, ctx, 'VIEW');
+// ---- Corrections (anyone who can open the sheet) -----------------------------------------------------------------
+// History for the sidebar's "History" tab: all incidents + bans (incl. inactive if asked) and audit rows.
+function nsCoreHistory_(ss, ctx, q) {
   q = q || {};
   var all = nsReadRaw_(nsSheet_(ss, false));
   var logs = nsOfType_(all, NS_T_INC), bans = nsOfType_(all, NS_T_BAN), audit = nsOfType_(all, NS_T_AUDIT);
   var f = nsNorm(q.name || '');
   var hit = function (r) { return !f || r['Normalized Name'].indexOf(f) >= 0 || nsNorm(r['Driver Name']).indexOf(f) >= 0; };
-  var page = Math.max(0, Number(q.page) || 0), per = 50;
-  var L = logs.filter(function (r) { return hit(r) && (q.showInactive || r.Active); }).sort(function (a, b) { return a['Reported At'] < b['Reported At'] ? 1 : a['Reported At'] > b['Reported At'] ? -1 : b._row - a._row; });
-  var pack = function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; }); return o; };
+  var page = Math.max(0, Number(q.page) || 0), per = 30;
+  var L = logs.filter(function (r) { return hit(r) && (q.showInactive || r.Active); })
+    .sort(function (a, b) { return a['Reported At'] < b['Reported At'] ? 1 : a['Reported At'] > b['Reported At'] ? -1 : b._row - a._row; });
+  var pick = function (r, keys) { var o = {}; keys.forEach(function (k) { o[k] = r[k]; }); o.version = r.Version; return o; };
   return {
-    user: ctx.user, today: nsTodayIso_(ctx), activeIncidents: logs.filter(function (r) { return r.Active; }).length,
+    today: nsTodayIso_(ctx), activeIncidents: logs.filter(function (r) { return r.Active; }).length,
     activeBans: bans.filter(function (b) { return b.Active; }).length,
-    logs: L.slice(page * per, page * per + per).map(pack), logTotal: L.length, page: page, per: per,
-    bans: bans.filter(function (b) { return hit(b) && (q.showInactive || b.Active); }).reverse().map(pack),
-    audit: audit.filter(function (a) { return !f || nsNorm(a['Driver Name']).indexOf(f) >= 0; }).reverse().slice(0, 200).map(pack)
+    logs: L.slice(page * per, page * per + per).map(function (r) { return pick(r, ['Record ID', 'Date', 'Driver Name', 'Status', 'Reported At', 'Active', 'Cleared At']); }),
+    logTotal: L.length, page: page, per: per,
+    bans: bans.filter(function (b) { return hit(b) && (q.showInactive || b.Active); }).reverse().map(function (b) { return pick(b, ['Record ID', 'Driver Name', 'Banned At', 'Active', 'Unbanned At']); }),
+    audit: audit.filter(function (a) { return !f || nsNorm(a['Driver Name']).indexOf(f) >= 0; }).reverse().slice(0, 100)
+      .map(function (a) { return pick(a, ['Timestamp', 'Action', 'Driver Name', 'Previous Value', 'New Value', 'Result']); })
   };
 }
-function nsFindById_(rows, id) { for (var i = 0; i < rows.length; i++) if (rows[i]['Record ID'] === id) return rows[i]; return null; }
-function nsAdminWrite_(ss, ctx, action, name, fn) {
-  nsAdminGuard_(ss, ctx, action, name);
+function nsLockedWrite_(ss, ctx, action, name, fn) {
   var r = nsWithLock_(fn);
   SpreadsheetApp.flush(); nsInvalidate_();
   r.ok = true; return r;
 }
-// Edit status of an active normal incident. version = the version the admin saw.
+function nsFindById_(rows, id) { for (var i = 0; i < rows.length; i++) if (rows[i]['Record ID'] === id) return rows[i]; return null; }
+function nsLockedWrite_(ss, ctx, action, name, fn) {
+  var r = nsWithLock_(fn);
+  SpreadsheetApp.flush(); nsInvalidate_();
+  r.ok = true; return r;
+}
+// Edit status of an active normal incident. version = the version the user saw.
 function nsCoreEdit_(ss, ctx, id, newStatus, version) {
-  return nsAdminWrite_(ss, ctx, 'EDIT', '', function () {
+  return nsLockedWrite_(ss, ctx, 'EDIT', '', function () {
     if (NS_INCIDENT.indexOf(newStatus) < 0) throw nsErr_('BAD_STATUS', 'Status must be No-show, Route Refusal or Late Cancellation. Use Ban for bans.');
     var sh = nsSheet_(ss, false), r = nsFindById_(nsOfType_(nsReadRaw_(sh), NS_T_INC), id), now = nsNow_(ctx);
     if (!r) throw nsErr_('NOT_FOUND', 'Record not found.');
@@ -259,7 +240,7 @@ function nsCoreEdit_(ss, ctx, id, newStatus, version) {
     if (Number(version) !== r.Version) throw nsErr_('STALE', 'Someone changed this record a moment ago. Reload and try again.');
     if (r.Status === newStatus) throw nsErr_('NO_CHANGE', 'Status is already ' + newStatus + '.');
     var prev = r.Status;
-    r.Status = newStatus; r['Last Updated At'] = nsStamp_(now); r['Last Updated By'] = ctx.user; r.Version++;
+    r.Status = newStatus; r['Last Updated At'] = nsStamp_(now); r.Version++;
     nsWriteRow_(sh, r);
     nsAudit_(ss, ctx, 'EDIT', r['Driver Name'], id, prev, newStatus, 'OK');
     return { message: 'Updated ' + r['Driver Name'] + ': ' + prev + ' → ' + newStatus };
@@ -267,24 +248,24 @@ function nsCoreEdit_(ss, ctx, id, newStatus, version) {
 }
 // Revoke a wrong submission (soft delete).
 function nsCoreRevoke_(ss, ctx, id, version) {
-  return nsAdminWrite_(ss, ctx, 'DELETE', '', function () {
+  return nsLockedWrite_(ss, ctx, 'DELETE', '', function () {
     var sh = nsSheet_(ss, false), r = nsFindById_(nsOfType_(nsReadRaw_(sh), NS_T_INC), id), now = nsNow_(ctx);
     if (!r) throw nsErr_('NOT_FOUND', 'Record not found.');
     if (!r.Active) throw nsErr_('STALE', 'This record is already revoked or cleared.');
     if (Number(version) !== r.Version) throw nsErr_('STALE', 'Someone changed this record a moment ago. Reload and try again.');
-    r.Active = false; r['Cleared At'] = nsStamp_(now); r['Cleared By'] = ctx.user; r['Last Updated At'] = nsStamp_(now); r['Last Updated By'] = ctx.user; r.Version++;
+    r.Active = false; r['Cleared At'] = nsStamp_(now); r['Last Updated At'] = nsStamp_(now); r.Version++;
     nsWriteRow_(sh, r);
     nsAudit_(ss, ctx, 'DELETE', r['Driver Name'], id, r.Status + ' (active)', 'revoked', 'OK');
     return { message: 'Revoked ' + r['Driver Name'] + ' · ' + r.Status + ' · ' + r.Date };
   });
 }
 function nsCoreUnban_(ss, ctx, id, version) {
-  return nsAdminWrite_(ss, ctx, 'UNBAN', '', function () {
+  return nsLockedWrite_(ss, ctx, 'UNBAN', '', function () {
     var sh = nsSheet_(ss, false), b = nsFindById_(nsOfType_(nsReadRaw_(sh), NS_T_BAN), id), now = nsNow_(ctx);
     if (!b) throw nsErr_('NOT_FOUND', 'Ban record not found.');
     if (!b.Active) throw nsErr_('STALE', 'This driver is already unbanned.');
     if (Number(version) !== b.Version) throw nsErr_('STALE', 'Someone changed this ban a moment ago. Reload and try again.');
-    b.Active = false; b['Unbanned At'] = nsStamp_(now); b['Unbanned By'] = ctx.user; b.Version++;
+    b.Active = false; b['Unbanned At'] = nsStamp_(now); b.Version++;
     nsWriteRow_(sh, b);
     nsAudit_(ss, ctx, 'UNBAN', b['Driver Name'], id, 'BANNED', 'unbanned', 'OK');
     return { message: b['Driver Name'] + ' is unbanned. Incident history kept.' };
@@ -293,12 +274,12 @@ function nsCoreUnban_(ss, ctx, id, version) {
 // Clear ALL normal incidents of one driver (any date). Bans untouched.
 function nsCoreClearDriver_(ss, ctx, name) {
   var norm = nsNorm(name);
-  return nsAdminWrite_(ss, ctx, 'CLEAR_HISTORY', name, function () {
+  return nsLockedWrite_(ss, ctx, 'CLEAR_HISTORY', name, function () {
     if (!norm) throw nsErr_('NO_NAME', 'Enter the driver name.');
     var sh = nsSheet_(ss, false), now = nsNow_(ctx);
     var hit = nsOfType_(nsReadRaw_(sh), NS_T_INC).filter(function (r) { return r.Active && r['Normalized Name'] === norm; });
     if (!hit.length) throw nsErr_('NOT_FOUND', 'No active incidents for "' + nsClean(name) + '" (exact name, case/space-insensitive).');
-    hit.forEach(function (r) { r.Active = false; r['Cleared At'] = nsStamp_(now); r['Cleared By'] = ctx.user; r['Last Updated At'] = nsStamp_(now); r['Last Updated By'] = ctx.user; r.Version++; nsWriteRow_(sh, r); });
+    hit.forEach(function (r) { r.Active = false; r['Cleared At'] = nsStamp_(now); r['Last Updated At'] = nsStamp_(now); r.Version++; nsWriteRow_(sh, r); });
     nsAudit_(ss, ctx, 'CLEAR_HISTORY', hit[0]['Driver Name'], hit.map(function (r) { return r['Record ID']; }).join(','), hit.length + ' active', '0 active', 'OK');
     return { message: 'Cleared ' + hit.length + ' incident(s) for ' + hit[0]['Driver Name'] + '. Ban status unchanged.', cleared: hit.length };
   });
@@ -306,13 +287,12 @@ function nsCoreClearDriver_(ss, ctx, name) {
 // Clear All History — step 1: preview count + signature.
 function nsClearAllSig_(active) { return active.length + ':' + active.map(function (r) { return r['Record ID'] + '.' + r.Version; }).join('|').length + ':' + (active.length ? active[active.length - 1]['Record ID'] : ''); }
 function nsCoreClearAllPreview_(ss, ctx) {
-  nsAdminGuard_(ss, ctx, 'CLEAR_ALL_HISTORY');
   var active = nsReadType_(ss, NS_T_INC).filter(function (r) { return r.Active; });
   return { count: active.length, sig: nsClearAllSig_(active) };
 }
 // Step 2: typed must be CLEAR; signature must still match (else reconfirm with the new count).
 function nsCoreClearAll_(ss, ctx, typed, sig) {
-  return nsAdminWrite_(ss, ctx, 'CLEAR_ALL_HISTORY', '', function () {
+  return nsLockedWrite_(ss, ctx, 'CLEAR_ALL_HISTORY', '', function () {
     if (String(typed) !== 'CLEAR') throw nsErr_('NEED_CLEAR', 'Type CLEAR (capital letters) to confirm.');
     var sh = nsSheet_(ss, false), now = nsNow_(ctx);
     var active = nsOfType_(nsReadRaw_(sh), NS_T_INC).filter(function (r) { return r.Active; });
@@ -323,9 +303,7 @@ function nsCoreClearAll_(ss, ctx, typed, sig) {
     var iT = NS_HEAD.indexOf('Record Type'), iA = NS_HEAD.indexOf('Active'), stamp = nsStamp_(now);
     v.forEach(function (r) {
       if (String(r[iT]).toUpperCase().trim() !== NS_T_INC || !nsBool_(r[iA])) return;    // BAN and AUDIT rows untouched
-      r[iA] = 'FALSE'; r[NS_HEAD.indexOf('Cleared At')] = stamp; r[NS_HEAD.indexOf('Cleared By')] = ctx.user;
-      r[NS_HEAD.indexOf('Last Updated At')] = stamp; r[NS_HEAD.indexOf('Last Updated By')] = ctx.user;
-      r[NS_HEAD.indexOf('Version')] = String((Number(r[NS_HEAD.indexOf('Version')]) || 1) + 1);
+      r[iA] = 'FALSE'; r[NS_HEAD.indexOf('Cleared At')] = stamp;       r[NS_HEAD.indexOf('Last Updated At')] = stamp;       r[NS_HEAD.indexOf('Version')] = String((Number(r[NS_HEAD.indexOf('Version')]) || 1) + 1);
     });
     sh.getRange(2, 1, v.length, NS_HEAD.length).setNumberFormat('@').setValues(v.map(function (r) { return r.map(function (x) { return x instanceof Date ? x : String(x); }); }));   // one batch write
     nsAudit_(ss, ctx, 'CLEAR_ALL_HISTORY', '(all drivers)', '', active.length + ' active', '0 active', 'OK');
@@ -378,10 +356,10 @@ function nsDecorate_(out, sum, assignments) {
 function nsDispatch_(ss, ctx, action, a) {
   a = a || [];
   switch (action) {
-    case 'state': nsNeed_(ctx, 'manager'); return nsCoreState_(ss, ctx);
+    case 'state': return nsCoreState_(ss, ctx);
     case 'submit': return nsCoreSubmit_(ss, ctx, a[0], a[1], a[2]);
-    case 'summary': nsNeed_(ctx, 'manager'); return nsCoreSummary_(ss, ctx);
-    case 'adminData': return nsCoreAdminData_(ss, ctx, a[0]);
+    case 'summary': return nsCoreSummary_(ss, ctx);
+    case 'history': return nsCoreHistory_(ss, ctx, a[0]);
     case 'edit': return nsCoreEdit_(ss, ctx, a[0], a[1], a[2]);
     case 'revoke': return nsCoreRevoke_(ss, ctx, a[0], a[1]);
     case 'unban': return nsCoreUnban_(ss, ctx, a[0], a[1]);

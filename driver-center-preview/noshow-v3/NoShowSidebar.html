@@ -44,6 +44,18 @@
   .pill { display:inline-block; font-size:10.5px; font-weight:700; border-radius:6px; padding:1px 6px; }
   .p-ns { background:#fdecec; color:#c81e1e; } .p-rr { background:#fff1e6; color:#c2410c; } .p-lc { background:#fef9c3; color:#854d0e; } .p-b { background:#c81e1e; color:#fff; }
   .empty { text-align:center; color:var(--mute); padding:18px 8px; }
+  .mini { border:1px solid var(--line); background:#fff; color:var(--blue); border-radius:6px; padding:2px 7px; font-size:11px; cursor:pointer; margin-top:3px; }
+  .mini.red { color:var(--red); }
+  .mini:disabled { opacity:.5; }
+  .hrow { display:flex; gap:4px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .hrow input.in { flex:1; min-width:110px; padding:6px 8px; font-size:12px; }
+  .hitem { border-bottom:1px solid #f1f4f8; padding:6px 4px; }
+  .hitem.off { color:#9ca3af; }
+  .hitem .l1 { display:flex; justify-content:space-between; gap:6px; }
+  .hitem .acts { display:flex; gap:4px; align-items:center; margin-top:3px; flex-wrap:wrap; }
+  .hitem select { font-size:11px; padding:2px 4px; border:1px solid var(--line); border-radius:6px; }
+  .sect { font-size:11px; font-weight:700; color:var(--mute); margin:10px 0 2px; }
+  .clearbox { border:1px solid #f5b5b5; background:#fffafa; border-radius:8px; padding:7px 8px; margin-top:10px; font-size:12px; }
   .foot { color:var(--mute); font-size:11px; margin-top:10px; text-align:center; }
   .ov { position:fixed; inset:0; background:rgba(17,24,39,.45); display:none; align-items:center; justify-content:center; padding:14px; z-index:9; }
   .ov.on { display:flex; }
@@ -59,7 +71,7 @@
     <div class="card"><div class="k">Today's Incidents</div><div class="v" id="cToday">—</div></div>
     <div class="card r"><div class="k">Banned Drivers</div><div class="v" id="cBan">—</div></div>
   </div>
-  <div class="meta"><span id="sync"><span class="dot busy" id="dot"></span><span id="syncTxt">Connecting…</span></span><span id="who"></span></div>
+  <div class="meta"><span id="sync"><span class="dot busy" id="dot"></span><span id="syncTxt">Connecting…</span></span></div>
 
   <div class="form">
     <div class="lbl">Driver Name</div>
@@ -77,13 +89,13 @@
     <div class="msg" id="msg"></div>
   </div>
 
-  <div class="tabs"><div class="tab on" data-t="today" id="tabToday">Today's List</div><div class="tab" data-t="banned" id="tabBan">Banned List</div></div>
+  <div class="tabs"><div class="tab on" data-t="today" id="tabToday">Today's List</div><div class="tab" data-t="banned" id="tabBan">Banned List</div><div class="tab" data-t="history" id="tabHist">History</div></div>
   <div id="list"><div class="empty">Loading…</div></div>
-  <div class="foot">Only record drivers who were actually given work. Corrections, unban and clearing are done by an Admin.</div>
+  <div class="foot">Only record drivers who were actually given work. Undo / Unban / Clear are under each list and History.</div>
 </div>
 
 <div class="ov" id="ov"><div class="dlg">
-  <h2>⛔ Ban driver</h2>
+  <h2 id="ovTitle">⛔ Ban driver</h2>
   <div id="ovTxt"></div>
   <div class="acts"><button class="btn" id="ovNo">Cancel</button><button class="btn red" id="ovYes">Ban driver</button></div>
 </div></div>
@@ -91,7 +103,7 @@
 <script>
 var RUN = (window.google && google.script && google.script.run) ? function () { return google.script.run; } : function () { return window.MOCK_RUN(); };
 var POLL_MS = 15000, HIDDEN_MS = 60000;
-var S = { data:null, tab:'today', submitting:false, polling:false, seq:0, applied:0, timer:null, lastOk:null };
+var S = { h:null, hq:{ name:'', showInactive:false, page:0 }, hbusy:false, data:null, tab:'today', submitting:false, polling:false, seq:0, applied:0, timer:null, lastOk:null };
 var ICON = { 'No-show':'🔴', 'Route Refusal':'🟠', 'Late Cancellation':'🟡', 'Banned':'⛔' };
 var PILL = { 'No-show':'p-ns', 'Route Refusal':'p-rr', 'Late Cancellation':'p-lc' };
 function $(id) { return document.getElementById(id); }
@@ -109,9 +121,9 @@ function render() {
   var d = S.data; if (!d) return;
   $('hDate').textContent = prettyDate(d.today) + ' · Eastern Time';
   $('cToday').textContent = d.todayCount; $('cBan').textContent = d.bannedCount;
-  $('who').textContent = d.user ? d.user + (d.role === 'admin' ? ' · admin' : '') : '';
-  $('tabToday').textContent = "Today's List (" + d.todayCount + ')';
+    $('tabToday').textContent = "Today's List (" + d.todayCount + ')';
   $('tabBan').textContent = 'Banned List (' + d.bannedCount + ')';
+  if (S.tab === 'history') return renderHistory();
   var dl = d.names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
   if ($('names').getAttribute('data-h') !== dl) { $('names').innerHTML = dl; $('names').setAttribute('data-h', dl); }
   var html;
@@ -119,17 +131,80 @@ function render() {
     html = d.todayList.length ? d.todayList.map(function (r) {
       return '<div class="row"><div style="min-width:0"><div class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</div>' +
         '<span class="pill ' + PILL[r.status] + '">' + ICON[r.status] + ' ' + esc(r.status) + '</span></div>' +
-        '<div class="t">' + esc(r.time) + (r.by ? '<br>' + esc(String(r.by).split('@')[0]) : '') + '</div></div>';
+        '<div class="t">' + esc(r.time) + '<br><button class="mini" data-a="undo" data-id="' + esc(r.id) + '" data-v="' + r.version + '" data-n="' + esc(r.name) + '" data-s="' + esc(r.status) + '">Undo</button></div></div>';
     }).join('') : '<div class="empty">No incidents recorded today.</div>';
   } else {
     html = d.banned.length ? d.banned.map(function (b) {
       return '<div class="row"><div style="min-width:0"><div class="n" title="' + esc(b.name) + '">' + esc(b.name) + '</div><span class="pill p-b">⛔ BANNED</span></div>' +
-        '<div class="t">Banned<br>' + esc(b.date) + '</div></div>';
+        '<div class="t">' + esc(b.date) + '<br><button class="mini red" data-a="unban" data-id="' + esc(b.id) + '" data-v="' + b.version + '" data-n="' + esc(b.name) + '">Unban</button></div></div>';
     }).join('') : '<div class="empty">No banned drivers.</div>';
   }
   $('list').innerHTML = html;
 }
 
+var ST = ['No-show', 'Route Refusal', 'Late Cancellation'];
+function loadHistory() {
+  if (S.hbusy) return; S.hbusy = true;
+  RUN().withSuccessHandler(function (r) { S.hbusy = false; if (r && r.ok) { S.h = r.data; if (S.tab === 'history') renderHistory(); } else msg('err', esc((r && r.error) || 'Could not load history.')); })
+       .withFailureHandler(function () { S.hbusy = false; msg('err', 'Network error — could not load history.'); }).nsHistory(S.hq);
+}
+function renderHistory() {
+  var h = S.h, el = $('list');
+  var keep = document.activeElement && document.activeElement.id === 'hq' ? { v: $('hq').value, p: $('hq').selectionStart } : null;
+  var head = '<div class="hrow"><input class="in" id="hq" placeholder="Filter by driver name…" value="' + esc(S.hq.name) + '">' +
+    '<label style="font-size:11px;color:var(--mute)"><input type="checkbox" id="hinact"' + (S.hq.showInactive ? ' checked' : '') + '> show undone</label></div>';
+  if (!h) { el.innerHTML = head + '<div class="empty">Loading…</div>'; bindHist(); return; }
+  var html = head + '<div class="sect">Incidents (' + h.activeIncidents + ' active)</div>' + (h.logs.length ? h.logs.map(function (r) {
+    return '<div class="hitem' + (r.Active ? '' : ' off') + '"><div class="l1"><b>' + esc(r['Driver Name']) + '</b><span>' + esc(r.Date) + ' ' + esc(String(r['Reported At']).slice(11, 16)) + '</span></div>' +
+      (r.Active ? '<div class="acts"><select data-sel="' + esc(r['Record ID']) + '">' + ST.map(function (s) { return '<option' + (s === r.Status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+        '<button class="mini" data-a="edit" data-id="' + esc(r['Record ID']) + '" data-v="' + r.version + '" data-old="' + esc(r.Status) + '">Save</button>' +
+        '<button class="mini" data-a="undo" data-id="' + esc(r['Record ID']) + '" data-v="' + r.version + '" data-n="' + esc(r['Driver Name']) + '" data-s="' + esc(r.Status) + '">Undo</button>' +
+        '<button class="mini" data-a="clearDriver" data-n="' + esc(r['Driver Name']) + '">Clear driver</button></div>'
+        : '<div class="acts"><span class="pill" style="background:#f3f4f6;color:#6b7280">' + esc(r.Status) + ' · undone ' + esc(String(r['Cleared At']).slice(0, 16)) + '</span></div>') + '</div>';
+  }).join('') : '<div class="empty">No incidents.</div>') +
+    '<div class="hrow"><button class="mini" id="hprev"' + (h.page ? '' : ' disabled') + '>‹ Newer</button><span style="font-size:11px;color:var(--mute)">' + h.logTotal + ' total</span>' +
+    '<button class="mini" id="hnext"' + ((h.page + 1) * h.per < h.logTotal ? '' : ' disabled') + '>Older ›</button></div>';
+  html += '<div class="sect">Bans</div>' + (h.bans.length ? h.bans.map(function (b) {
+    return '<div class="hitem' + (b.Active ? '' : ' off') + '"><div class="l1"><b>' + esc(b['Driver Name']) + '</b><span>' + (b.Active ? '⛔ BANNED ' + esc(String(b['Banned At']).slice(0, 10)) : 'unbanned ' + esc(String(b['Unbanned At']).slice(0, 10))) + '</span></div>' +
+      (b.Active ? '<div class="acts"><button class="mini red" data-a="unban" data-id="' + esc(b['Record ID']) + '" data-v="' + b.version + '" data-n="' + esc(b['Driver Name']) + '">Unban</button></div>' : '') + '</div>';
+  }).join('') : '<div class="empty">No bans.</div>');
+  html += '<div class="clearbox"><b>Clear All History</b><br><span style="color:var(--mute)">Turns off every incident for every driver. Bans stay.</span><br>' +
+    (S.clearSig == null ? '<button class="mini red" id="caPrep" style="margin-top:5px">Clear all…</button>' :
+      '<div style="margin-top:4px"><b>' + S.clearCount + '</b> active incident(s) will be cleared. Type <b>CLEAR</b>:</div><div class="hrow"><input class="in" id="caTyped" placeholder="CLEAR" autocomplete="off"><button class="mini red" id="caGo">Clear All</button><button class="mini" id="caCancel">Cancel</button></div>') + '</div>';
+  html += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:11px;color:var(--mute)">Audit log (latest ' + h.audit.length + ')</summary>' +
+    h.audit.map(function (a) { return '<div class="hitem" style="font-size:11px">' + esc(a.Timestamp) + ' · <b>' + esc(a.Action) + '</b> · ' + esc(a['Driver Name']) + (a['Previous Value'] || a['New Value'] ? ' · ' + esc(a['Previous Value']) + ' → ' + esc(a['New Value']) : '') + (a.Result && a.Result !== 'OK' ? ' · ' + esc(a.Result) : '') + '</div>'; }).join('') + '</details>';
+  el.innerHTML = html; bindHist();
+  if (keep) { $('hq').focus(); try { $('hq').setSelectionRange(keep.p, keep.p); } catch (e) {} }
+}
+function bindHist() {
+  var q = $('hq'); if (!q) return;
+  q.addEventListener('input', function () { S.hq.name = q.value; S.hq.page = 0; clearTimeout(S.hqt); S.hqt = setTimeout(loadHistory, 300); });
+  $('hinact').onchange = function () { S.hq.showInactive = this.checked; S.hq.page = 0; loadHistory(); };
+}
+function afterChange(r) {
+  if (r && r.ok) { msg('ok', '✓ ' + esc(r.message)); if (r.state) apply(++S.seq, r.state); else poll(); if (S.tab === 'history') loadHistory(); else S.h = null; }
+  else msg('err', esc((r && r.error) || 'Failed. Try again.'));
+}
+function runAction(fn, args) {
+  if (S.acting) return; S.acting = true;
+  var r = RUN().withSuccessHandler(function (res) { S.acting = false; if (res && res.code === 'RECONFIRM') { S.clearSig = res.extra.sig; S.clearCount = res.extra.count; renderHistory(); msg('err', esc(res.error)); return; } if (fn === 'nsClearAll' && res && res.ok) S.clearSig = null; afterChange(res); })
+    .withFailureHandler(function () { S.acting = false; msg('err', 'Network error — nothing changed. Try again.'); });
+  r[fn].apply(r, args);
+}
+var confirmCb = null;
+function confirmBox(text, yes, cb) { $('ovTitle').textContent = yes; $('ovTxt').textContent = text; $('ovYes').textContent = yes; $('ov').className = 'ov on'; confirmCb = cb; }
+$('list').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var a = b.getAttribute('data-a'), id = b.getAttribute('data-id'), v = Number(b.getAttribute('data-v')), n = b.getAttribute('data-n');
+  if (b.id === 'hprev') { S.hq.page--; loadHistory(); } else if (b.id === 'hnext') { S.hq.page++; loadHistory(); }
+  else if (a === 'undo') confirmBox('Undo ' + n + ' · ' + b.getAttribute('data-s') + '? The record is kept but no longer counted.', 'Undo', function () { runAction('nsRevoke', [id, v]); });
+  else if (a === 'unban') confirmBox('Unban ' + n + '? The driver can be assigned again. Incident history is kept.', 'Unban', function () { runAction('nsUnban', [id, v]); });
+  else if (a === 'edit') { var ns = document.querySelector('[data-sel="' + id + '"]').value; if (ns === b.getAttribute('data-old')) return msg('err', 'Pick a different status first.'); runAction('nsEdit', [id, ns, v]); }
+  else if (a === 'clearDriver') confirmBox('Clear all incident history of ' + n + ' (any date)? Ban status is not changed.', 'Clear history', function () { runAction('nsClearDriver', [n]); });
+  else if (b.id === 'caPrep') { RUN().withSuccessHandler(function (r) { if (r && r.ok) { S.clearSig = r.data.sig; S.clearCount = r.data.count; renderHistory(); } else msg('err', esc((r && r.error) || 'Failed')); }).nsClearAllPreview(); }
+  else if (b.id === 'caCancel') { S.clearSig = null; renderHistory(); }
+  else if (b.id === 'caGo') runAction('nsClearAll', [$('caTyped').value, S.clearSig]);
+});
 function poll() {
   if (S.polling) return;                 // never overlap
   S.polling = true; var id = ++S.seq; setSync('busy', 'Syncing…');
@@ -137,6 +212,7 @@ function poll() {
     S.polling = false;
     if (!r || !r.ok) { setSync('bad', (r && r.error) || 'Sync failed — retrying'); return; }
     S.lastOk = r.data.syncedAt; setSync('ok', 'Auto-sync on · ' + r.data.syncedAt); apply(id, r.data);
+    if (S.tab === 'history' && !(document.activeElement && /^(hq|caTyped)$/.test(document.activeElement.id)) && !document.querySelector('#list select:focus')) loadHistory();
   }).withFailureHandler(function () { S.polling = false; setSync('bad', 'Offline — retrying in 15 s' + (S.lastOk ? ' (last ' + S.lastOk + ')' : '')); }).nsGetState();
 }
 function schedule() {
@@ -177,19 +253,22 @@ $('status').addEventListener('change', syncBtn);
 $('submit').addEventListener('click', function () {
   if (S.submitting) return;
   if (!$('name').value.trim()) { msg('err', 'Enter the driver\'s full name.'); $('name').focus(); return; }
+  confirmCb = null; $('ovTitle').textContent = '⛔ Ban driver'; $('ovYes').textContent = 'Ban driver';
   if ($('status').value === 'Banned') askBan(); else doSubmit({});
 });
 $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('submit').click(); });
 $('ovNo').onclick = function () { $('ov').className = 'ov'; };
-$('ovYes').onclick = function () { $('ov').className = 'ov'; doSubmit({ confirmBan:true }); };
+$('ovYes').onclick = function () { $('ov').className = 'ov'; if (confirmCb) { var cb = confirmCb; confirmCb = null; cb(); } else doSubmit({ confirmBan:true }); };
+$('ovNo').addEventListener('click', function () { confirmCb = null; });
 $('msg').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   if (b.id === 'asTyped') { if ($('status').value === 'Banned') askBan2(); else doSubmit({ confirmSimilar:true }); }
   else if (b.getAttribute('data-use')) { $('name').value = b.getAttribute('data-use'); msg('', ''); $('submit').click(); }
 });
-function askBan2() { askBan(); $('ovYes').onclick = function () { $('ov').className = 'ov'; $('ovYes').onclick = function () { $('ov').className = 'ov'; doSubmit({ confirmBan:true }); }; doSubmit({ confirmBan:true, confirmSimilar:true }); }; }
+function askBan2() { confirmCb = function () { doSubmit({ confirmBan:true, confirmSimilar:true }); }; askBan(); }
 document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () {
-  S.tab = t.getAttribute('data-t'); document.querySelectorAll('.tab').forEach(function (x) { x.className = 'tab' + (x === t ? ' on' : ''); }); render(); }); });
+  S.tab = t.getAttribute('data-t'); document.querySelectorAll('.tab').forEach(function (x) { x.className = 'tab' + (x === t ? ' on' : ''); });
+  if (S.tab === 'history') { renderHistory(); loadHistory(); } else render(); }); });
 poll(); schedule(); $('name').focus();
 </script>
 </body>

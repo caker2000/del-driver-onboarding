@@ -3,13 +3,12 @@
   var OFFSET = 0, NET_DOWN = false, DAY = 86400000;
   var _nsNow = nsNow_;
   nsNow_ = function (ctx) { return (ctx && ctx.now) ? ctx.now : new Date(Date.now() + OFFSET); };
-  __props = { NOSHOW_ADMIN_EMAILS: 'caker218@gmail.com', NOSHOW_SAME_NAME: 'John Smith' };
-  __email = 'lisa.manager@example.com';
+  __props = {};
 
   function seed() {
     SpreadsheetApp.__reset();
     var ss = SpreadsheetApp.getActive(), base = Date.now();
-    var M = { user: 'lisa.manager@example.com', role: 'manager' }, T = { user: 'tom.manager@example.com', role: 'manager' };
+    var M = { user: 'lisa.manager@example.com', role: 'manager' }, T = {};
     function at(daysAgo, hh, who, name, st) {
       var d = new Date(base - daysAgo * DAY); var c = { user: who.user, role: who.role, now: d };
       var r = nsSafe_(function () { return nsCoreSubmit_(ss, c, name, st, { confirmBan: true, confirmSimilar: true }); }); if (!r.ok) console.warn(r);
@@ -43,8 +42,8 @@
     nsDecorateDispatch_(out, LEFT);
     return out;
   }
-  var API = { nsGetState: nsGetState, nsSubmit: nsSubmit, nsAdminData: nsAdminData, nsAdminEdit: nsAdminEdit, nsAdminRevoke: nsAdminRevoke,
-    nsAdminUnban: nsAdminUnban, nsAdminClearDriver: nsAdminClearDriver, nsAdminClearAllPreview: nsAdminClearAllPreview, nsAdminClearAll: nsAdminClearAll,
+  var API = { nsGetState: nsGetState, nsSubmit: nsSubmit, nsHistory: nsHistory, nsEdit: nsEdit, nsRevoke: nsRevoke,
+    nsUnban: nsUnban, nsClearDriver: nsClearDriver, nsClearAllPreview: nsClearAllPreview, nsClearAll: nsClearAll,
     getDispatchData: getDispatchData, getRosterNames: function () { return []; } };
   window.NS_RUN = function () {
     var ok = function () {}, fail = function () {}, r = {
@@ -62,12 +61,12 @@
     return r;
   };
   function inject(html) { return html.replace('<head>', '<head><script>window.MOCK_RUN=function(){return parent.NS_RUN();};<\/script>'); }
-  var SRC = { fNs: 'NoShowSidebar.html', fAd: 'Sidebar.html', fAdm: 'NoShowAdmin.html' }, CACHE = {};
+  var SRC = { fNs: 'NoShowSidebar.html', fAd: 'Sidebar.html' }, CACHE = {};
   function load(id) {
     var f = document.getElementById(id);
     (CACHE[id] ? Promise.resolve(CACHE[id]) : fetch(SRC[id]).then(function (r) { return r.text(); })).then(function (h) { CACHE[id] = h; f.srcdoc = inject(h); });
   }
-  function loadAll() { ['fNs', 'fAd', 'fAdm'].forEach(load); }
+  function loadAll() { ['fNs', 'fAd'].forEach(load); }
   function renderBackend() {
     var sh = SpreadsheetApp.getActive().getSheetByName(NS_TAB), t = document.getElementById('bk');
     if (!sh) { t.innerHTML = ''; return; }
@@ -79,12 +78,11 @@
       }).join('');
   }
   setInterval(renderBackend, 1000);
-  document.getElementById('who').onchange = function () { __email = this.value; loadAll(); };
   document.getElementById('net').onclick = function () { NET_DOWN = !NET_DOWN; this.textContent = '模拟断网：' + (NET_DOWN ? '开' : '关'); this.className = NET_DOWN ? 'on' : ''; };
   document.getElementById('tomorrow').onclick = function () { OFFSET += DAY; try { CacheService.getScriptCache().remove('ns_sum'); } catch (e) {} this.textContent = '跳到明天（已前进 ' + Math.round(OFFSET / DAY) + ' 天）'; };
   document.getElementById('reset').onclick = function () { OFFSET = 0; seed(); try { CacheService.getScriptCache().remove('ns_sum'); } catch (e) {} document.getElementById('tomorrow').textContent = '跳到明天（跨天）'; loadAll(); };
   document.getElementById('other').onclick = function () {
-    var r = nsSafe_(function () { return nsCoreSubmit_(SpreadsheetApp.getActive(), { user: 'tom.manager@example.com', role: 'manager' }, 'Marcus Hill', 'No-show', { confirmSimilar: true }); });
+    var r = nsSafe_(function () { return nsCoreSubmit_(SpreadsheetApp.getActive(), {}, 'Marcus Hill', 'No-show', { confirmSimilar: true }); });
     this.textContent = r.ok ? '已模拟：Manager B 登记了 Marcus Hill（No-show）' : '模拟结果：' + r.error;
   };
   loadAll();
