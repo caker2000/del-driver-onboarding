@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --blue:#1a56db; --line:#e3e8ef; --ink:#1f2937; --mute:#6b7280; --red:#c81e1e; --redbg:#fdecec; --green:#03543f; --greenbg:#def7ec; --amberbg:#fff7e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:#fff; }
+  .wrap { padding:12px; }
+  .head { background:#111827; color:#fff; border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .head h1 { font-size:15px; margin:0; } .head .u { font-size:12px; opacity:.85; }
+  .stats { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .card { border:1px solid var(--line); border-radius:9px; padding:6px 10px; min-width:120px; }
+  .card .k { font-size:11px; color:var(--mute); } .card .v { font-size:17px; font-weight:700; }
+  .tabs { display:flex; gap:2px; margin-top:10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tab { padding:7px 12px; cursor:pointer; color:var(--mute); font-weight:600; border-bottom:2px solid transparent; }
+  .tab.on { color:var(--blue); border-color:var(--blue); }
+  .bar { display:flex; gap:8px; align-items:center; margin:10px 0 6px; flex-wrap:wrap; }
+  input.in, select.in { border:1px solid #cfd6e1; border-radius:7px; padding:6px 8px; font-size:13px; }
+  .btn { border:1px solid var(--line); background:#fff; color:var(--blue); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .btn.red { background:var(--red); color:#fff; border-color:var(--red); } .btn.dark { background:#111827; color:#fff; border-color:#111827; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th { text-align:left; color:var(--mute); font-weight:600; border-bottom:1px solid var(--line); padding:5px 6px; background:#fafbfd; position:sticky; top:0; }
+  td { border-bottom:1px solid #f1f4f8; padding:5px 6px; vertical-align:middle; }
+  tr.off td { color:#9ca3af; }
+  .scroll { max-height:380px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .pill { display:inline-block; font-size:10.5px; font-weight:700; border-radius:6px; padding:1px 6px; }
+  .on1 { background:var(--greenbg); color:var(--green); } .off1 { background:#f3f4f6; color:#6b7280; } .ban { background:var(--red); color:#fff; }
+  .msg { border-radius:8px; padding:7px 9px; margin-top:8px; display:none; }
+  .msg.ok { display:block; background:var(--greenbg); color:var(--green); } .msg.err { display:block; background:var(--redbg); color:#9b1c1c; }
+  .box { border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:10px; }
+  .box h3 { margin:0 0 4px; font-size:14px; } .box p { margin:0 0 8px; color:var(--mute); font-size:12px; }
+  .box.danger { border-color:#f5b5b5; background:#fffafa; }
+  .ov { position:fixed; inset:0; background:rgba(17,24,39,.45); display:none; align-items:center; justify-content:center; z-index:9; }
+  .ov.on { display:flex; }
+  .dlg { background:#fff; border-radius:12px; padding:16px; width:380px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .dlg h2 { margin:0 0 8px; font-size:15px; } .dlg .acts { display:flex; gap:6px; justify-content:flex-end; margin-top:12px; }
+  .mute { color:var(--mute); font-size:11px; }
+  .denied { text-align:center; padding:40px 10px; color:#9b1c1c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>🛡️ No-Show Admin</h1><span class="u" id="who">Checking permission…</span></div>
+  <div id="main" style="display:none">
+    <div class="stats">
+      <div class="card"><div class="k">Active incidents (all time)</div><div class="v" id="sInc">—</div></div>
+      <div class="card"><div class="k">Banned drivers</div><div class="v" id="sBan" style="color:var(--red)">—</div></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="tabs">
+      <div class="tab on" data-t="inc">Incidents</div><div class="tab" data-t="ban">Banned Drivers</div>
+      <div class="tab" data-t="clear">Clear History</div><div class="tab" data-t="audit">Audit Log</div>
+    </div>
+    <div class="bar" id="filterBar">
+      <input class="in" id="q" placeholder="Filter by driver name…" style="width:220px">
+      <label class="mute"><input type="checkbox" id="inactive"> show revoked / cleared / unbanned</label>
+      <button class="btn" id="reload">↻ Reload</button>
+    </div>
+    <div id="pane"></div>
+  </div>
+  <div id="deny" class="denied" style="display:none"></div>
+</div>
+<div class="ov" id="ov"><div class="dlg"><h2 id="ovT"></h2><div id="ovB"></div>
+  <div class="acts"><button class="btn" id="ovNo">Cancel</button><button class="btn red" id="ovYes">Confirm</button></div></div></div>
+<script>
+var RUN = (window.google && google.script && google.script.run) ? function () { return google.script.run; } : function () { return window.MOCK_RUN(); };
+var A = { d:null, tab:'inc', page:0, busy:false, clearSig:null, clearCount:null };
+var ST = ['No-show', 'Route Refusal', 'Late Cancellation'];
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function msg(k, t) { $('msg').className = 'msg' + (k ? ' ' + k : ''); $('msg').textContent = t || ''; }
+function call(fn, args, ok) {
+  if (A.busy) return; A.busy = true;
+  var r = RUN().withSuccessHandler(function (res) { A.busy = false; if (res && res.ok) ok(res); else { msg('err', (res && res.error) || 'Failed'); if (res && res.code === 'RECONFIRM') ok(res); } })
+    .withFailureHandler(function () { A.busy = false; msg('err', 'Network error — nothing changed. Try again.'); });
+  r[fn].apply(r, args);
+}
+function load() {
+  call('nsAdminData', [{ name:$('q').value, showInactive:$('inactive').checked, page:A.page }], function (res) {
+    A.d = res.data; $('main').style.display = ''; $('deny').style.display = 'none';
+    $('who').textContent = 'Signed in as ' + A.d.user + ' · Admin'; render();
+  });
+}
+function denyIfNeeded(res) { }
+function confirmBox(title, body, yes, onYes) {
+  $('ovT').textContent = title; $('ovB').innerHTML = body; $('ovYes').textContent = yes; $('ov').className = 'ov on';
+  $('ovYes').onclick = function () { $('ov').className = 'ov'; onYes(); };
+}
+$('ovNo').onclick = function () { $('ov').className = 'ov'; };
+function after(res) { msg('ok', '✓ ' + res.message); load(); }
+function render() {
+  var d = A.d; if (!d) return;
+  $('sInc').textContent = d.activeIncidents; $('sBan').textContent = d.activeBans;
+  $('filterBar').style.display = A.tab === 'clear' ? 'none' : '';
+  var h = '';
+  if (A.tab === 'inc') {
+    h = '<div class="scroll"><table><tr><th>Date</th><th>Driver</th><th>Status</th><th>Reported</th><th>By</th><th>State</th><th>Actions</th></tr>' +
+      d.logs.map(function (r) {
+        var act = r.Active ? '<select class="in" data-sel="' + esc(r['Record ID']) + '">' + ST.map(function (s) { return '<option' + (s === r.Status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select> ' +
+          '<button class="btn" data-a="edit" data-id="' + esc(r['Record ID']) + '" data-v="' + r.Version + '" data-old="' + esc(r.Status) + '">Save</button> ' +
+          '<button class="btn" data-a="revoke" data-id="' + esc(r['Record ID']) + '" data-v="' + r.Version + '" data-n="' + esc(r['Driver Name']) + '" data-s="' + esc(r.Status) + '" data-d="' + esc(r.Date) + '">Revoke</button>'
+          : '<span class="mute">cleared ' + esc(String(r['Cleared At']).slice(0, 16)) + ' by ' + esc(r['Cleared By']) + '</span>';
+        return '<tr class="' + (r.Active ? '' : 'off') + '"><td>' + esc(r.Date) + '</td><td><b>' + esc(r['Driver Name']) + '</b></td><td>' + esc(r.Status) + '</td><td>' + esc(String(r['Reported At']).slice(11, 16)) +
+          '</td><td>' + esc(r['Reported By']) + '</td><td><span class="pill ' + (r.Active ? 'on1">Active' : 'off1">Inactive') + '</span></td><td>' + act + '</td></tr>';
+      }).join('') + (d.logs.length ? '' : '<tr><td colspan="7" class="mute" style="text-align:center;padding:16px">No records.</td></tr>') + '</table></div>' +
+      '<div class="bar"><button class="btn" id="prev"' + (d.page ? '' : ' disabled') + '>‹ Newer</button><span class="mute">' + (d.logTotal ? (d.page * d.per + 1) + '–' + Math.min(d.logTotal, (d.page + 1) * d.per) + ' of ' + d.logTotal : '0') + '</span>' +
+      '<button class="btn" id="next"' + ((d.page + 1) * d.per < d.logTotal ? '' : ' disabled') + '>Older ›</button></div>';
+  } else if (A.tab === 'ban') {
+    h = '<div class="scroll"><table><tr><th>Driver</th><th>Banned At</th><th>Banned By</th><th>State</th><th>Action</th></tr>' +
+      d.bans.map(function (b) {
+        return '<tr class="' + (b.Active ? '' : 'off') + '"><td><b>' + esc(b['Driver Name']) + '</b></td><td>' + esc(b['Banned At']) + '</td><td>' + esc(b['Banned By']) + '</td><td>' +
+          (b.Active ? '<span class="pill ban">⛔ BANNED</span>' : '<span class="pill off1">Unbanned ' + esc(String(b['Unbanned At']).slice(0, 10)) + ' · ' + esc(b['Unbanned By']) + '</span>') + '</td><td>' +
+          (b.Active ? '<button class="btn" data-a="unban" data-id="' + esc(b['Record ID']) + '" data-v="' + b.Version + '" data-n="' + esc(b['Driver Name']) + '">Unban</button>' : '') + '</td></tr>';
+      }).join('') + (d.bans.length ? '' : '<tr><td colspan="5" class="mute" style="text-align:center;padding:16px">No banned drivers.</td></tr>') + '</table></div>' +
+      '<p class="mute">Unban only lifts the ban. Incident history stays (use Clear History for that).</p>';
+  } else if (A.tab === 'clear') {
+    h = '<div class="box"><h3>Clear Driver History</h3><p>Turns off ALL normal incidents of one driver (any date, including today). Ban status is not touched. Records are kept, only marked inactive.</p>' +
+      '<input class="in" id="cdName" list="cdNames" placeholder="Exact driver name" style="width:260px"> <datalist id="cdNames">' + uniq(d.logs.filter(function (r) { return r.Active; }).map(function (r) { return r['Driver Name']; })).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      '<button class="btn dark" id="cdGo">Clear this driver…</button></div>' +
+      '<div class="box danger"><h3>Clear All History</h3><p>Turns off every normal incident for every driver. Bans and the audit log are kept.</p>' +
+      (A.clearSig == null ? '<button class="btn red" id="caPrep">Prepare Clear All…</button>' :
+        '<div><b>' + A.clearCount + '</b> active incident(s) will be cleared. Type <b>CLEAR</b> to confirm:</div><div class="bar"><input class="in" id="caTyped" placeholder="CLEAR" autocomplete="off"> <button class="btn red" id="caGo">Clear All</button> <button class="btn" id="caCancel">Cancel</button></div>') + '</div>';
+  } else {
+    h = '<div class="scroll"><table><tr><th>Time</th><th>Action</th><th>Driver</th><th>Record</th><th>Before</th><th>After</th><th>By</th><th>Result</th></tr>' +
+      d.audit.map(function (a) { return '<tr><td>' + esc(a.Timestamp) + '</td><td><b>' + esc(a.Action) + '</b></td><td>' + esc(a['Driver Name']) + '</td><td class="mute">' + esc(String(a['Record ID']).slice(0, 24)) + '</td><td>' + esc(a['Previous Value']) + '</td><td>' + esc(a['New Value']) + '</td><td>' + esc(a['Operated By']) + '</td><td>' + esc(a.Result) + '</td></tr>'; }).join('') +
+      '</table></div><p class="mute">Latest 200 entries (filter by name above). Full log: the 🛡️ No-Show Audit Log tab.</p>';
+  }
+  $('pane').innerHTML = h;
+}
+function uniq(a) { var s = {}; return a.filter(function (x) { var k = x.toLowerCase(); if (s[k]) return false; return s[k] = 1; }); }
+document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { A.tab = t.getAttribute('data-t'); document.querySelectorAll('.tab').forEach(function (x) { x.className = 'tab' + (x === t ? ' on' : ''); }); msg('', ''); render(); }; });
+$('reload').onclick = function () { load(); };
+$('q').addEventListener('input', function () { A.page = 0; clearTimeout(A.qt); A.qt = setTimeout(load, 300); });
+$('inactive').onchange = function () { A.page = 0; load(); };
+$('pane').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var a = b.getAttribute('data-a'), id = b.getAttribute('data-id'), v = Number(b.getAttribute('data-v'));
+  if (b.id === 'prev') { A.page--; load(); } else if (b.id === 'next') { A.page++; load(); }
+  else if (a === 'edit') {
+    var ns = document.querySelector('[data-sel="' + id + '"]').value;
+    if (ns === b.getAttribute('data-old')) return msg('err', 'Pick a different status first.');
+    call('nsAdminEdit', [id, ns, v], after);
+  } else if (a === 'revoke') {
+    confirmBox('Revoke this record?', esc(b.getAttribute('data-n')) + ' · ' + esc(b.getAttribute('data-s')) + ' · ' + esc(b.getAttribute('data-d')) + '<br><span class="mute">Marked inactive, kept in history.</span>', 'Revoke', function () { call('nsAdminRevoke', [id, v], after); });
+  } else if (a === 'unban') {
+    confirmBox('Unban ' + b.getAttribute('data-n') + '?', 'The driver becomes assignable again. Incident history is kept.', 'Unban', function () { call('nsAdminUnban', [id, v], after); });
+  } else if (b.id === 'cdGo') {
+    var n = $('cdName').value.trim(); if (!n) return msg('err', 'Enter the driver name.');
+    confirmBox('Clear history of ' + n + '?', 'All active normal incidents of this driver (any date) will be turned off. Ban status stays as is.', 'Clear history', function () { call('nsAdminClearDriver', [n], after); });
+  } else if (b.id === 'caPrep') {
+    call('nsAdminClearAllPreview', [], function (res) { A.clearSig = res.data.sig; A.clearCount = res.data.count; render(); });
+  } else if (b.id === 'caCancel') { A.clearSig = null; render(); }
+  else if (b.id === 'caGo') {
+    call('nsAdminClearAll', [$('caTyped').value, A.clearSig], function (res) {
+      if (res.code === 'RECONFIRM') { A.clearSig = res.extra.sig; A.clearCount = res.extra.count; render(); msg('err', res.error); return; }
+      A.clearSig = null; after(res);
+    });
+  }
+});
+// First load: the server decides if you are Admin (hiding buttons is not the protection).
+A.busy = true;
+RUN().withSuccessHandler(function (res) {
+  A.busy = false;
+  if (!res || !res.ok) { $('who').textContent = 'Access denied'; $('deny').style.display = ''; $('deny').innerHTML = '<b>Admin only.</b><br>' + esc((res && res.error) || ''); return; }
+  A.d = res.data; $('main').style.display = ''; $('who').textContent = 'Signed in as ' + A.d.user + ' · Admin'; render();
+}).withFailureHandler(function () { A.busy = false; $('who').textContent = 'Network error'; $('deny').style.display = ''; $('deny').textContent = 'Could not load. Close and reopen.'; }).nsAdminData({});
+</script>
+</body>
+</html>

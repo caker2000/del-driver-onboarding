@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEL No-Show List V3.0 — UI preview (fake data)</title><meta name="robots" content="noindex">
+<style>
+body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#eef1f6;color:#1f2937}
+.banner{background:#c81e1e;color:#fff;padding:8px 14px;font-weight:700;text-align:center}
+.ctl{background:#fff;border-bottom:1px solid #dfe3ea;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}
+.ctl select,.ctl button{font:inherit;padding:5px 9px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer}
+.ctl button.on{background:#fde68a}
+.ctl .k{color:#6b7280}
+.panes{display:flex;gap:14px;padding:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center}
+.pane{background:#fff;border:1px solid #dfe3ea;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.pane h2{margin:0;font-size:13px;padding:8px 10px;background:#f8fafc;border-bottom:1px solid #e5e7eb}
+.pane h2 small{font-weight:400;color:#6b7280}
+.side iframe{width:300px;height:860px;border:0;display:block}
+.adm{max-width:100%;overflow:auto}.adm iframe{width:980px;height:640px;border:0;display:block}
+.howto{max-width:980px;margin:0 auto 18px;padding:0 14px;font-size:13px;color:#374151}
+.howto li{margin:2px 0}
+</style></head><body>
+<div class="banner">UI 预览 · 假数据 · 不连接任何真表（MOCK PREVIEW — FAKE DATA ONLY）</div>
+<div class="ctl">
+  <span><span class="k">当前登录身份 Signed-in as:</span>
+    <select id="who">
+      <option value="lisa.manager@example.com">Manager A · lisa.manager@example.com</option>
+      <option value="tom.manager@example.com">Manager B · tom.manager@example.com</option>
+      <option value="caker@example.com">Admin · caker@example.com</option>
+      <option value="">未识别身份 (Google 不给 email)</option>
+    </select></span>
+  <button id="other" title="模拟另一位经理同时登记同一个司机">模拟：另一位经理刚登记了 “Marcus Hill”</button>
+  <button id="net">模拟断网：关</button>
+  <button id="tomorrow">跳到明天（跨天）</button>
+  <button id="reset">重置假数据</button>
+</div>
+<div class="howto"><ol>
+<li><b>No-Show List 侧栏</b>（左）：输入司机名，选 4 种状态之一，点 Submit。选 ⛔ Banned 会先弹确认窗。同一司机同一天再登记会提示重复。输入“Carlos Martines”这类相近名会提示确认。</li>
+<li><b>Available Drivers 侧栏</b>（中）：登记后约 5 秒内自动出现黄/红 Incident 标记，点标记看最近 30 天明细；被封禁的司机划线移到最底下，不算人数；左边路线表里排了被封禁司机会出现红色警告。</li>
+<li><b>Admin 后台</b>（右/下）：切换身份到 Admin 才能用。可以改状态、撤销、Unban、清空单个司机、Clear All（要输入 CLEAR）、看 Audit Log。用经理身份打开会被服务端拒绝。</li>
+</ol></div>
+<div class="panes">
+  <div class="pane side"><h2>🔴 No-Show List <small>菜单 DEL Dispatch → 🔴 No-Show List</small></h2><iframe id="fNs" title="No-Show List sidebar"></iframe></div>
+  <div class="pane side"><h2>Available Drivers <small>菜单 DEL Dispatch → Available Drivers</small></h2><iframe id="fAd" title="Available Drivers sidebar"></iframe></div>
+  <div class="pane adm"><h2>🛡️ No-Show Admin <small>菜单 DEL Dispatch → Admin: No-Show records…（弹窗）</small></h2><iframe id="fAdm" title="Admin"></iframe></div>
+</div>
+<script src="gas-shim.js"></script>
+<script src="NoShowCore.js"></script>
+<script src="NoShow.js"></script>
+<script src="mock.js"></script>
+</body></html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --blue:#1a56db; --blue2:#e8f0fe; --line:#e3e8ef; --ink:#1f2937; --mute:#6b7280; --red:#c81e1e; --redbg:#fdecec; --green:#03543f; --greenbg:#def7ec; --amber:#b45309; --amberbg:#fff7e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:#fff; }
+  .wrap { padding:10px; }
+  .head { background:var(--red); color:#fff; border-radius:10px; padding:10px 12px; }
+  .head h1 { font-size:15px; margin:0; font-weight:700; }
+  .head .d { font-size:12px; opacity:.9; margin-top:2px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .card { border:1px solid var(--line); border-radius:9px; padding:7px 8px; background:#fff; }
+  .card .k { font-size:11px; color:var(--mute); }
+  .card .v { font-size:17px; font-weight:700; margin-top:2px; }
+  .card.r { background:var(--redbg); border-color:#f5b5b5; } .card.r .v { color:var(--red); }
+  .meta { display:flex; justify-content:space-between; color:var(--mute); font-size:11px; margin-top:6px; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#0e9f6e; margin-right:4px; vertical-align:middle; }
+  .dot.busy { background:#f59e0b; } .dot.bad { background:var(--red); }
+  .form { border:1px solid var(--line); border-radius:10px; padding:9px; margin-top:10px; background:#fafbfd; }
+  .lbl { color:var(--mute); font-size:11px; margin:2px 0 3px; }
+  input.in, select.in { width:100%; border:1px solid #cfd6e1; border-radius:8px; padding:8px 9px; font-size:14px; background:#fff; color:var(--ink); }
+  input.in:focus, select.in:focus { outline:2px solid #bfd3fb; border-color:var(--blue); }
+  .sp { height:8px; }
+  .submit { width:100%; margin-top:10px; border:0; border-radius:9px; padding:10px; font-size:14px; font-weight:700; color:#fff; background:var(--blue); cursor:pointer; }
+  .submit.ban { background:var(--red); }
+  .submit:disabled { opacity:.55; cursor:default; }
+  .msg { border-radius:8px; padding:7px 9px; margin-top:8px; font-size:12px; display:none; }
+  .msg.ok { display:block; background:var(--greenbg); color:var(--green); font-weight:600; }
+  .msg.err { display:block; background:var(--redbg); color:#9b1c1c; }
+  .msg.hint { display:block; background:var(--amberbg); color:#7a4a05; border:1px solid #fde2b3; }
+  .msg button { margin:5px 4px 0 0; }
+  .btn { border:1px solid var(--line); background:#fff; color:var(--blue); border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer; }
+  .btn.red { background:var(--red); color:#fff; border-color:var(--red); }
+  .tabs { display:flex; margin-top:12px; border-bottom:1px solid var(--line); }
+  .tab { flex:1; text-align:center; padding:7px 4px; cursor:pointer; color:var(--mute); font-weight:600; border-bottom:2px solid transparent; font-size:12px; user-select:none; }
+  .tab.on { color:var(--blue); border-color:var(--blue); }
+  .row { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; padding:7px 4px; border-bottom:1px solid #f1f4f8; }
+  .row .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .s { font-size:11px; color:var(--mute); margin-top:1px; }
+  .row .t { font-size:11px; color:var(--mute); white-space:nowrap; text-align:right; }
+  .pill { display:inline-block; font-size:10.5px; font-weight:700; border-radius:6px; padding:1px 6px; }
+  .p-ns { background:#fdecec; color:#c81e1e; } .p-rr { background:#fff1e6; color:#c2410c; } .p-lc { background:#fef9c3; color:#854d0e; } .p-b { background:#c81e1e; color:#fff; }
+  .empty { text-align:center; color:var(--mute); padding:18px 8px; }
+  .foot { color:var(--mute); font-size:11px; margin-top:10px; text-align:center; }
+  .ov { position:fixed; inset:0; background:rgba(17,24,39,.45); display:none; align-items:center; justify-content:center; padding:14px; z-index:9; }
+  .ov.on { display:flex; }
+  .dlg { background:#fff; border-radius:12px; padding:14px; width:100%; max-width:280px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .dlg h2 { margin:0 0 6px; font-size:15px; color:var(--red); }
+  .dlg .acts { display:flex; gap:6px; justify-content:flex-end; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>🔴 No-Show List</h1><div class="d" id="hDate">—</div></div>
+  <div class="grid">
+    <div class="card"><div class="k">Today's Incidents</div><div class="v" id="cToday">—</div></div>
+    <div class="card r"><div class="k">Banned Drivers</div><div class="v" id="cBan">—</div></div>
+  </div>
+  <div class="meta"><span id="sync"><span class="dot busy" id="dot"></span><span id="syncTxt">Connecting…</span></span><span id="who"></span></div>
+
+  <div class="form">
+    <div class="lbl">Driver Name</div>
+    <input class="in" id="name" list="names" placeholder="Type or paste full name" autocomplete="off" maxlength="80">
+    <datalist id="names"></datalist>
+    <div class="sp"></div>
+    <div class="lbl">Status</div>
+    <select class="in" id="status">
+      <option value="No-show">🔴 No-show</option>
+      <option value="Route Refusal">🟠 Route Refusal</option>
+      <option value="Late Cancellation">🟡 Late Cancellation</option>
+      <option value="Banned">⛔ Banned</option>
+    </select>
+    <button class="submit" id="submit">Submit</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="tabs"><div class="tab on" data-t="today" id="tabToday">Today's List</div><div class="tab" data-t="banned" id="tabBan">Banned List</div></div>
+  <div id="list"><div class="empty">Loading…</div></div>
+  <div class="foot">Only record drivers who were actually given work. Corrections, unban and clearing are done by an Admin.</div>
+</div>
+
+<div class="ov" id="ov"><div class="dlg">
+  <h2>⛔ Ban driver</h2>
+  <div id="ovTxt"></div>
+  <div class="acts"><button class="btn" id="ovNo">Cancel</button><button class="btn red" id="ovYes">Ban driver</button></div>
+</div></div>
+
+<script>
+var RUN = (window.google && google.script && google.script.run) ? function () { return google.script.run; } : function () { return window.MOCK_RUN(); };
+var POLL_MS = 15000, HIDDEN_MS = 60000;
+var S = { data:null, tab:'today', submitting:false, polling:false, seq:0, applied:0, timer:null, lastOk:null };
+var ICON = { 'No-show':'🔴', 'Route Refusal':'🟠', 'Late Cancellation':'🟡', 'Banned':'⛔' };
+var PILL = { 'No-show':'p-ns', 'Route Refusal':'p-rr', 'Late Cancellation':'p-lc' };
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function prettyDate(iso) { var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)); return d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric', timeZone:'UTC' }); }
+function setSync(kind, txt) { $('dot').className = 'dot' + (kind === 'ok' ? '' : kind === 'busy' ? ' busy' : ' bad'); $('syncTxt').textContent = txt; }
+function msg(kind, html) { var m = $('msg'); m.className = 'msg' + (kind ? ' ' + kind : ''); m.innerHTML = html || ''; }
+
+// Apply only responses newer than what is on screen (a slow poll never overwrites a fresher submit result).
+function apply(id, st) {
+  if (id < S.applied) return;
+  S.applied = id; S.data = st; render();
+}
+function render() {
+  var d = S.data; if (!d) return;
+  $('hDate').textContent = prettyDate(d.today) + ' · Eastern Time';
+  $('cToday').textContent = d.todayCount; $('cBan').textContent = d.bannedCount;
+  $('who').textContent = d.user ? d.user + (d.role === 'admin' ? ' · admin' : '') : '';
+  $('tabToday').textContent = "Today's List (" + d.todayCount + ')';
+  $('tabBan').textContent = 'Banned List (' + d.bannedCount + ')';
+  var dl = d.names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  if ($('names').getAttribute('data-h') !== dl) { $('names').innerHTML = dl; $('names').setAttribute('data-h', dl); }
+  var html;
+  if (S.tab === 'today') {
+    html = d.todayList.length ? d.todayList.map(function (r) {
+      return '<div class="row"><div style="min-width:0"><div class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</div>' +
+        '<span class="pill ' + PILL[r.status] + '">' + ICON[r.status] + ' ' + esc(r.status) + '</span></div>' +
+        '<div class="t">' + esc(r.time) + (r.by ? '<br>' + esc(String(r.by).split('@')[0]) : '') + '</div></div>';
+    }).join('') : '<div class="empty">No incidents recorded today.</div>';
+  } else {
+    html = d.banned.length ? d.banned.map(function (b) {
+      return '<div class="row"><div style="min-width:0"><div class="n" title="' + esc(b.name) + '">' + esc(b.name) + '</div><span class="pill p-b">⛔ BANNED</span></div>' +
+        '<div class="t">Banned<br>' + esc(b.date) + '</div></div>';
+    }).join('') : '<div class="empty">No banned drivers.</div>';
+  }
+  $('list').innerHTML = html;
+}
+
+function poll() {
+  if (S.polling) return;                 // never overlap
+  S.polling = true; var id = ++S.seq; setSync('busy', 'Syncing…');
+  RUN().withSuccessHandler(function (r) {
+    S.polling = false;
+    if (!r || !r.ok) { setSync('bad', (r && r.error) || 'Sync failed — retrying'); return; }
+    S.lastOk = r.data.syncedAt; setSync('ok', 'Auto-sync on · ' + r.data.syncedAt); apply(id, r.data);
+  }).withFailureHandler(function () { S.polling = false; setSync('bad', 'Offline — retrying in 15 s' + (S.lastOk ? ' (last ' + S.lastOk + ')' : '')); }).nsGetState();
+}
+function schedule() {
+  clearTimeout(S.timer);
+  S.timer = setTimeout(function () { if (document.visibilityState === 'visible') poll(); schedule(); },
+    document.visibilityState === 'visible' ? POLL_MS : HIDDEN_MS);
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); schedule(); });
+
+function setBusy(b) { S.submitting = b; $('submit').disabled = b; $('submit').textContent = b ? 'Submitting…' : 'Submit'; }
+function doSubmit(opts) {
+  if (S.submitting) return;
+  var name = $('name').value, status = $('status').value;
+  if (!name.trim()) { msg('err', 'Enter the driver\'s full name.'); $('name').focus(); return; }
+  setBusy(true); msg('', '');
+  var id = ++S.seq;
+  RUN().withSuccessHandler(function (r) {
+    setBusy(false);
+    if (r && r.ok) {
+      msg('ok', '✓ ' + esc(r.message === 'Submitted successfully' ? 'Submitted successfully' : r.message));
+      $('name').value = ''; $('status').value = 'No-show'; syncBtn(); $('name').focus();
+      if (r.state) apply(id, r.state); else poll();
+      return;
+    }
+    if (r && r.code === 'SIMILAR') {          // manual confirmation only, never merged automatically
+      var c = (r.extra && r.extra.candidates) || [];
+      msg('hint', esc(r.error) + '<br>' + c.map(function (n) { return '<button class="btn" data-use="' + esc(n) + '">Use “' + esc(n) + '”</button>'; }).join('') +
+        '<button class="btn" id="asTyped">Submit as typed</button>');
+      return;
+    }
+    msg('err', esc((r && r.error) || 'Submit failed. Please try again.'));   // inputs are kept
+  }).withFailureHandler(function () { setBusy(false); msg('err', 'Network error — nothing was saved. Your entry is kept; press Submit again.'); })
+    .nsSubmit(name, status, opts || {});
+}
+function askBan() { $('ovTxt').textContent = 'Are you sure you want to ban ' + $('name').value.trim().replace(/\s+/g, ' ') + ' from future assignments?'; $('ov').className = 'ov on'; $('ovYes').focus(); }
+function syncBtn() { $('submit').className = 'submit' + ($('status').value === 'Banned' ? ' ban' : ''); }
+$('status').addEventListener('change', syncBtn);
+$('submit').addEventListener('click', function () {
+  if (S.submitting) return;
+  if (!$('name').value.trim()) { msg('err', 'Enter the driver\'s full name.'); $('name').focus(); return; }
+  if ($('status').value === 'Banned') askBan(); else doSubmit({});
+});
+$('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('submit').click(); });
+$('ovNo').onclick = function () { $('ov').className = 'ov'; };
+$('ovYes').onclick = function () { $('ov').className = 'ov'; doSubmit({ confirmBan:true }); };
+$('msg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'asTyped') { if ($('status').value === 'Banned') askBan2(); else doSubmit({ confirmSimilar:true }); }
+  else if (b.getAttribute('data-use')) { $('name').value = b.getAttribute('data-use'); msg('', ''); $('submit').click(); }
+});
+function askBan2() { askBan(); $('ovYes').onclick = function () { $('ov').className = 'ov'; $('ovYes').onclick = function () { $('ov').className = 'ov'; doSubmit({ confirmBan:true }); }; doSubmit({ confirmBan:true, confirmSimilar:true }); }; }
+document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () {
+  S.tab = t.getAttribute('data-t'); document.querySelectorAll('.tab').forEach(function (x) { x.className = 'tab' + (x === t ? ' on' : ''); }); render(); }); });
+poll(); schedule(); $('name').focus();
+</script>
+</body>
+</html>
