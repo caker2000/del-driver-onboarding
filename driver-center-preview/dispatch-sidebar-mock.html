@@ -62,6 +62,16 @@
   details.blbox .blfoot { color:#6b7280; font-size:11px; padding:2px 10px 8px; }
   .bltag { display:inline-block; font-size:10px; font-weight:700; color:#fff; background:#c81e1e; border-radius:5px; padding:1px 6px; margin-left:6px; vertical-align:middle; }
   .blsub { color:#9ca3af; font-size:11px; margin-left:6px; }
+  .nm { min-width:0; }
+  .nm .n1 { display:flex; align-items:center; }
+  .rel { color:var(--mute); font-size:11px; margin-top:1px; }
+  .rel.y { color:#92400e; } .rel.r { color:#b91c1c; font-weight:600; }
+  .reltag { display:inline-block; font-size:10px; font-weight:700; border-radius:5px; padding:1px 6px; margin-left:6px; white-space:nowrap; }
+  .reltag.y { background:#fef3c7; color:#92400e; border:1px solid #f6c453; }
+  .reltag.r { background:#fee2e2; color:#b91c1c; border:1px solid #f08a8a; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; font-size:11.5px; color:var(--mute); }
+  .ctl select { border:1px solid var(--line); border-radius:6px; padding:3px 4px; font-size:11.5px; background:#fff; }
+  details.blbox .rel { color:#9ca3af; }
 </style>
 </head>
 <body>
@@ -90,6 +100,10 @@
   </details>
 
   <input class="search" id="q" placeholder="Search driver…" autocomplete="off">
+  <div class="ctl" id="relCtl" style="display:none">
+    <select id="sortSel" title="Sort the list"><option value="vol">排序 · 货量 Volume</option><option value="noshow">缺勤多 → 少</option><option value="rate">靠谱优先 · 出勤率高 → 低</option></select>
+    <label><input type="checkbox" id="riskOnly"> 只看缺勤 ≥ 2</label>
+  </div>
   <div class="listhead"><span id="lh1">Driver Name</span><span>Volume</span></div>
   <div id="list"><div class="empty">Loading…</div></div>
 
@@ -128,6 +142,7 @@ function load(force) {
 }
 
 function fmtDate(iso) { return iso ? iso.replace(/-/g, '/') : '—'; }
+function md(iso) { var p = iso.split('-'); return +p[1] + '/' + +p[2]; }
 function mdy(iso) { var p = iso.split('-'); return p[1] + '/' + p[2] + '/' + p[0]; }
 
 function renderDate(d) {
@@ -204,16 +219,39 @@ function render() {
   var f = [];
   if (d.tempDrivers && d.tempDrivers.length) f.push(d.tempDrivers.length + ' temp/not-in-schedule driver(s) on routes');
   if (d.unparsed && d.unparsed.length) f.push(d.unparsed.length + ' unreadable volume answer(s) not counted');
+  if (d.relInfo && d.relInfo.ok) f.push('出勤统计：' + md(d.relInfo.from) + '–' + md(d.relInfo.to) + '（' + d.relInfo.days + ' 天终版出勤，近28天窗口）。缺 = 报了班但当天终版出勤里没有（含没排到线路的）');
+  else if (d.relInfo) f.push({ no_id: '出勤统计未连接（未设置 ATTENDANCE_ID）', no_access: '出勤统计不可用：打不开出勤表（权限）', no_days: '出勤统计：近28天没有终版出勤', exception: '出勤统计暂时读取失败' }[d.relInfo.error] || '出勤统计不可用');
   $('foot').textContent = f.join(' · ');
 }
 
+// Reliability: 「近4周 报N天 缺K次 P%」; K>=2 yellow tag, K>=3 red tag. r.rel is null when attendance is not connected.
+function relLine(r, withTag) {
+  if (!r.rel) return { tag: '', line: '' };
+  var lv = r.rel.level === 'red' ? 'r' : (r.rel.level === 'yellow' ? 'y' : '');
+  var tip = r.rel.noShow && r.rel.dates && r.rel.dates.length ? ' title="缺勤日 ' + esc(r.rel.dates.map(md).join(', ')) + '"' : '';
+  return { tag: lv && withTag ? '<span class="reltag ' + lv + '"' + tip + '>⚠ 缺' + r.rel.noShow + '次</span>' : '',
+           line: '<div class="rel ' + lv + '"' + tip + '>' + esc(r.rel.text) + '</div>' };
+}
+function relRank(r, mode) {
+  var x = r.rel || { sched: 0, noShow: 0, rate: null };
+  if (mode === 'noshow') return [-x.noShow, -x.sched];
+  return [x.sched ? 0 : 1, -(x.rate == null ? -1 : x.rate), x.noShow, -x.sched];     // rate: drivers with history first, best rate first
+}
+function cmpArr(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; }
 function renderList() {
   var d = state.data; if (!d || d.state !== 'ok') return;
   var q = $('q').value.trim().toLowerCase();
-  var rows = d.list.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; });
+  var hasRel = !!(d.relInfo && d.relInfo.ok);
+  $('relCtl').style.display = hasRel ? '' : 'none';
+  var mode = hasRel ? $('sortSel').value : 'vol', onlyRisk = hasRel && $('riskOnly').checked;
+  var rows = d.list.filter(function (r) { return (!q || r.name.toLowerCase().indexOf(q) >= 0) && (!onlyRisk || (r.rel && r.rel.noShow >= 2)); });
+  if (mode !== 'vol') rows = rows.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) { return cmpArr(relRank(a.r, mode), relRank(b.r, mode)) || (a.i - b.i); }).map(function (x) { return x.r; });
   if (!d.list.length) { $('list').innerHTML = '<div class="empty"><b>All Available Drivers Assigned</b>Every driver who is available today is on a route.</div>'; return; }
   if (!rows.length) { $('list').innerHTML = '<div class="empty">No driver matches “' + esc(q) + '”.</div>'; return; }
-  $('list').innerHTML = rows.map(function (r) { return '<div class="row"><span class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="vol">' + fmt(r.vol) + '</span></div>'; }).join('');
+  $('list').innerHTML = rows.map(function (r) {
+    var l = relLine(r, true);
+    return '<div class="row"><div class="nm"><div class="n1"><span class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' + l.tag + '</div>' + l.line + '</div><span class="vol">' + fmt(r.vol) + '</span></div>';
+  }).join('');
 }
 
 // Bottom group: drivers marked Blacklisted on Driver_Status (shown via the weekly tab's Driver Status column).
@@ -224,9 +262,9 @@ function renderBlacklisted(d) {
   box.style.display = '';
   $('blSum').textContent = '已拉黑 / Blacklisted (' + b.length + ')';
   $('blList').innerHTML = b.map(function (r) {
-    return '<div class="row"><span class="n" title="' + esc(r.name) + '">' + esc(r.name) + '<span class="bltag">拉黑</span>' +
+    return '<div class="row"><div class="nm"><div class="n1"><span class="n" title="' + esc(r.name) + '">' + esc(r.name) + '</span><span class="bltag">拉黑</span>' +
       (r.assigned ? '<span class="blsub">已在路线上 · on a route</span>' : '') + (!r.matched ? '<span class="blsub">未匹配 · not matched</span>' : '') +
-      '</span><span class="vol">' + fmt(r.vol) + '</span></div>';
+      '</div>' + relLine(r, false).line + '</div><span class="vol">' + fmt(r.vol) + '</span></div>';
   }).join('');
 }
 
@@ -278,6 +316,8 @@ $('pendList').addEventListener('click', function (ev) {
   }
 });
 $('q').addEventListener('input', renderList);
+$('sortSel').addEventListener('change', renderList);
+$('riskOnly').addEventListener('change', renderList);
 $('dsel').addEventListener('change', function () {
   var v = $('dsel').value, left = state.data && state.data.leftDate;
   state.selected = (!v || v === left) ? null : v;
@@ -294,7 +334,6 @@ function schedule() {
   }, POLL_MS);
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(false); });
-window.addEventListener('message',function(e){ if(e.data==='reload') load(true); });
 load(true); schedule();
 </script>
 </body>

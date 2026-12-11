@@ -13,7 +13,7 @@ td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font
 .side{width:300px;height:900px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;overflow:hidden}
 .side iframe{width:300px;height:100%;border:0}.hint{color:#6b7280;font-size:12px;margin-top:8px}
 </style></head><body>
-<div class="banner">MOCK PREVIEW — FAKE DATA ONLY · not connected to any sheet</div>
+<div class="banner">MOCK PREVIEW — FAKE DATA ONLY · not connected to any sheet · reliability (近4周 报N天 缺K次) uses fake attendance 12/01–12/09</div>
 <div class="wrap">
  <div class="sheet"><h2><input id="title" class="title" aria-label="Route sheet title cell (D1)" value="Driver Route Assignment Summary _ batch16426   2026/12/10"></h2>
   <div class="hint">Cell D1 (title) is editable: change the date in it. Fake weekly schedule: 12/08–12/12. These buttons only edit the date inside the title:
@@ -22,7 +22,7 @@ td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font
   <datalist id="drv"></datalist>
   <div class="hint">12/10 starts with two fake duplicates: Avery Stone (1A · 2B) and Blake Rivers (1C · 2E), plus “Jamie Cruz” on 2C · 2D — two different fake drivers share that name, so it shows “verify identity”. Drivers mirror a fake FAY_Driver_Master (DEL-FAY-09xx IDs; Inactive drivers stay assignable; the master's fake “test” row is left out of the roster and dropdown). Clear or change one name and the warning goes away. Try: type a temp name twice · “Riley Park” and “Riley Parks” are different drivers (not flagged) · pick another date in the sidebar's Assignment Date to see the left-sheet notice.<br><b>Blacklist (preview):</b> fake driver <b>Logan Pierce</b> is marked <b>Blacklisted</b> in the weekly tab's Driver Status column (as set in Driver_Status). Logan still submitted availability, but is not in the available list and not counted in Available Drivers / Expected Volume / Unassigned. Open the grey <b>已拉黑 / Blacklisted (1)</b> group at the very bottom of the sidebar to see Logan with a red <b>拉黑</b> tag.</div>
  </div>
- <div class="side"><iframe src="dispatch-sidebar-mock.html?v=blacklist1" title="Dispatch Assistant sidebar"></iframe></div>
+ <div class="side"><iframe src="dispatch-sidebar-mock.html?v=reliability1" title="Dispatch Assistant sidebar"></iframe></div>
 </div>
 <script>
 // ===================================================================
@@ -38,7 +38,7 @@ td.r{font-weight:700;text-align:center;width:56px}input{width:100%;border:0;font
 // The roster is never modified; matched rows always show the roster name.
 // ===================================================================
 
-var ENGINE_VERSION = '2026-12-09.4';
+var ENGINE_VERSION = '2026-12-11.1';
 
 function eNormPhone(v) {
   var s = String(v == null ? '' : v).trim();
@@ -286,6 +286,109 @@ function eBlacklistHas(B, id, phone, name) {
   return false;
 }
 
+// ---- Reliability: no-shows over the last 4 weeks -------------------------------------
+// Caker's definition (2026-12-11):
+//  * scheduled day = a day the driver marked available (volume > 0) in the weekly schedule tabs; for each
+//    date the LATEST valid answer of that driver wins (blank / unreadable answers are ignored).
+//  * showed up = the driver is in that day's FINAL attendance tab (MMDD, not the 初版 tab). Since
+//    REL_ZERO_FROM a driver whose routes all had 0 delivered is NOT present (the final tab already leaves
+//    them out; the check here only matters if such a row is passed in).
+//  * no-show = scheduled day but not present. Only days that HAVE a final attendance tab count (today and
+//    days without a tab are skipped, never counted as no-shows).
+//  * window = the 28 days before asOf (asOf itself is skipped). REL_ATT_FROM: the attendance tabs of
+//    11/23-11/29 were written with the old route scope (FAY001-005 / FAY010-015 left out), so a driver on
+//    those routes would look absent; days before REL_ATT_FROM are not counted.
+//  * unconfirmed attendance: an attendance row that eMatch could not confirm but that has a close roster
+//    candidate (similar name / same phone, other name) is credited as 'present' to that candidate (counted in
+//    rec.unconfirmed) so a driver is never marked absent only because the attendance sheet spells him
+//    differently. Rows with no candidate stay unmatched and credit nobody.
+//  * identity = DEL Driver ID from the roster first (eMatch: phone, alias, exact name), phone second; a row
+//    that cannot be matched is kept under 'U:<phone|name>' so it still joins itself across both sources.
+var REL_WINDOW_DAYS = 28, REL_ATT_FROM = '2026-11-30', REL_ZERO_FROM = '2026-12-10';
+
+function eIsoAdd(iso, n) {
+  var p = String(iso).split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1 < 10 ? '0' : '') + (d.getUTCMonth() + 1) + '-' + (d.getUTCDate() < 10 ? '0' : '') + d.getUTCDate();
+}
+// schedByDate: {iso: [{ts, name, phone, value}]}   attByDate: {iso: [{name, phone, delivered(number|null)}]} (final tabs only)
+// Returns {meta:{from,to,attFrom,days:[iso counted],missing:[iso in window without a tab],unmatchedRows}, byKey:{key:{id,name,sched,present,noShow,rate,level,noShowDates}}}
+function eReliability(R, A, schedByDate, attByDate, asOfIso, opts) {
+  opts = opts || {};
+  var win = opts.windowDays || REL_WINDOW_DAYS, attFrom = opts.attFrom || REL_ATT_FROM, zeroFrom = opts.zeroFrom || REL_ZERO_FROM;
+  var from = eIsoAdd(asOfIso, -win), to = eIsoAdd(asOfIso, -1);
+  var memo = {}, unmatched = {}, soft = {};
+  var who = function (name, phone) {
+    var mk = eNormName(name) + '|' + eNormPhone(phone);
+    if (memo[mk]) return memo[mk];
+    var m = eMatch(R, A, name, phone), r;
+    if (m.status === 'matched') r = { key: m.driverId || ePersonOf(R, m.rosterName), id: m.driverId || '', name: m.rosterName };
+    else { r = { key: 'U:' + (eNormPhone(phone) || eNormName(name)), id: '', name: String(name || '').trim() }; unmatched[r.key] = true; }
+    return (memo[mk] = r);
+  };
+  var softCandidate = function (name, phone) {
+    var mk = eNormName(name) + '|' + eNormPhone(phone);
+    if (soft[mk] !== undefined) return soft[mk];
+    var m = eMatch(R, A, name, phone), key = '';
+    if (m.status !== 'matched' && (m.category === 'fuzzy' || m.category === 'phone_only') && m.suggestions && m.suggestions[0] && m.suggestions[0].score >= 0.6)
+      key = ePersonOf(R, m.suggestions[0].name);
+    return (soft[mk] = key);
+  };
+  var out = {}, days = [], missing = [];
+  for (var iso = from; iso <= to; iso = eIsoAdd(iso, 1)) {
+    if (iso < attFrom) continue;
+    var att = attByDate && attByDate[iso];
+    if (!att) { missing.push(iso); continue; }
+    days.push(iso);
+    var present = {}, maybe = {};
+    att.forEach(function (a) {
+      if (iso >= zeroFrom && typeof a.delivered === 'number' && a.delivered <= 0) return;
+      var w = who(a.name, a.phone);
+      present[w.key] = true;
+      if (w.key.indexOf('U:') === 0) {                 // not confirmed: credit the close candidate (if any)
+        var sg = softCandidate(a.name, a.phone);
+        if (sg) maybe[sg] = true;
+      }
+    });
+    var latest = {};
+    ((schedByDate && schedByDate[iso]) || []).forEach(function (s) {
+      var pv = eParseVolume(s.value);
+      if (pv === null || pv.bad) return;
+      var w = who(s.name, s.phone), cur = latest[w.key];
+      if (!cur || s.ts >= cur.ts) latest[w.key] = { ts: s.ts, vol: pv.vol, w: w };
+    });
+    Object.keys(latest).forEach(function (k) {
+      var l = latest[k];
+      if (!(l.vol > 0)) return;
+      var rec = out[k] || (out[k] = { id: l.w.id, name: l.w.name, sched: 0, present: 0, noShow: 0, unconfirmed: 0, noShowDates: [] });
+      rec.sched++;
+      if (present[k]) rec.present++;
+      else if (maybe[k]) { rec.present++; rec.unconfirmed++; }
+      else { rec.noShow++; rec.noShowDates.push(iso); }
+    });
+  }
+  Object.keys(out).forEach(function (k) {
+    var r = out[k];
+    r.rate = r.sched ? Math.round(r.present / r.sched * 100) : null;
+    r.level = r.noShow >= 3 ? 'red' : (r.noShow >= 2 ? 'yellow' : '');
+  });
+  return { meta: { from: from, to: to, attFrom: attFrom, zeroFrom: zeroFrom, days: days, missing: missing, unmatchedKeys: Object.keys(unmatched).length }, byKey: out };
+}
+// 「近4周 报12天 缺2次 83%」 — rec may be undefined (no scheduled day in the window).
+// Attendance tab name "MMDD" -> ISO date (year of asOf; a date after asOf belongs to the previous year). '' if not a date.
+function eAttTabIso(name, asOfIso) {
+  var m = /^(\d{2})(\d{2})$/.exec(String(name == null ? '' : name).trim());
+  if (!m) return '';
+  var mo = +m[1], d = +m[2], y = +String(asOfIso).split('-')[0];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+  var iso = eIso(y, mo, d);
+  if (new Date(Date.UTC(y, mo - 1, d)).getUTCMonth() !== mo - 1) return '';
+  return iso > asOfIso ? eIso(y - 1, mo, d) : iso;
+}
+function eRelText(rec) {
+  if (!rec || !rec.sched) return '近4周 暂无报班记录';
+  return '近4周 报' + rec.sched + '天 缺' + rec.noShow + '次 ' + rec.rate + '%';
+}
+
 // ---- Schedule for one date -------------------------------------------------
 // subs: [{ts:Number(ms), name, phone, value}] — every submission that has the date column.
 // assignedNames: raw NAME cells from the route sheet.
@@ -318,9 +421,9 @@ function eDaySchedule(R, A, subs, assignedNames, blacklist) {
   Object.keys(latestByDriver).forEach(function (k) {
     var d = latestByDriver[k];
     if (!(d.vol > 0)) return;
-    if (d.blacklisted) { blacklisted.push({ name: d.name, vol: d.vol, id: d.id, assigned: !!assigned[k], matched: true }); return; }
+    if (d.blacklisted) { blacklisted.push({ name: d.name, vol: d.vol, id: d.id, key: k, assigned: !!assigned[k], matched: true }); return; }
     available.push(d); totalVol += d.vol;
-    if (!assigned[k]) unassigned.push({ name: d.name, vol: d.vol, id: d.id, status: d.status });
+    if (!assigned[k]) unassigned.push({ name: d.name, vol: d.vol, id: d.id, key: k, status: d.status });
   });
   unassigned.sort(function (a, b) { return b.vol - a.vol || (a.name < b.name ? -1 : 1); });
   var pendingAll = Object.keys(pendingByKey).map(function (k) { return pendingByKey[k]; })
@@ -501,7 +604,7 @@ function eIsWeeklyTabName(n) { return /^\d{1,2}\/\d{1,2}-\d{1,2}\/\d{1,2}(\s*\(\
 
 if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eNormName: eNormName, eParseVolume: eParseVolume, eFuzzy: eFuzzy,
   eBuildRoster: eBuildRoster, eBuildAliases: eBuildAliases, eMatch: eMatch, eDaySchedule: eDaySchedule, eParseAssignmentDate: eParseAssignmentDate,
-  eHeaderMatchesDate: eHeaderMatchesDate, eIsWeeklyTabName: eIsWeeklyTabName, eIsCenterTabName: eIsCenterTabName, eIsCenterLayout: eIsCenterLayout, eCenterTab: eCenterTab, eIsBlacklisted: eIsBlacklisted, eBlacklistHas: eBlacklistHas, eIsTestName: eIsTestName, eMaskPhone: eMaskPhone, eAssignKey: eAssignKey, eIdOf: eIdOf, eAliasTarget: eAliasTarget, eMasterExtras: eMasterExtras, eMasterRoster: eMasterRoster, eAssignments: eAssignments, eHeaderToIso: eHeaderToIso, ePersonOf: ePersonOf, eLooseName: eLooseName };
+  eHeaderMatchesDate: eHeaderMatchesDate, eIsWeeklyTabName: eIsWeeklyTabName, eIsCenterTabName: eIsCenterTabName, eIsCenterLayout: eIsCenterLayout, eCenterTab: eCenterTab, eIsBlacklisted: eIsBlacklisted, eBlacklistHas: eBlacklistHas, eReliability: eReliability, eAttTabIso: eAttTabIso, eRelText: eRelText, eIsoAdd: eIsoAdd, eIsTestName: eIsTestName, eMaskPhone: eMaskPhone, eAssignKey: eAssignKey, eIdOf: eIdOf, eAliasTarget: eAliasTarget, eMasterExtras: eMasterExtras, eMasterRoster: eMasterRoster, eAssignments: eAssignments, eHeaderToIso: eHeaderToIso, ePersonOf: ePersonOf, eLooseName: eLooseName };
 
 </script>
 <script>
@@ -540,6 +643,23 @@ if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eN
     '2026-12-12': [S('Devon Hart','5550100004','150+'),S('Emery Lane','5550100005','100+'),S('Gray Ellis','5550100007','200+'),
       S('Kendall Fox','5550100010','200+'),S('Jordan Cole','5550109999','200+')]
   };
+  // FAKE attendance + schedule HISTORY for 12/01-12/09 (drives 「近4周 报N天 缺K次 P%」). "Today" in this mock = 12/10.
+  // [phone, scheduled days, days present]; 12/06 has no final attendance tab on purpose (skipped, never a no-show).
+  var HIST = [['5550100001',[1,2,3,4,5,7,8,9],[1,2,3,4,5,7,8,9]], ['5550100002',[1,2,3,4,5,8,9],[1,2,8]], ['5550100003',[2,3,4,7,8,9],[2,3,4,7]],
+    ['5550100004',[1,2,3,4,5,7,8,9],[1,2,3,4,9]], ['5550100005',[3,4,5],[3,4,5]], ['5550100007',[1,2,3,4,5,6],[1]], ['5550100008',[1,2,3,5,7,8,9],[1,2,3,5,7]],
+    ['5550100010',[5,7,8,9],[5,9]], ['5550100011',[1,2,3,4,5],[1,2]], ['5550100014',[8,9],[8,9]]];
+  var HIST_NO_TAB = [6];
+  function iso9(d) { return '2026-12-0' + d; }
+  var histSched = {}, histAtt = {}, hn = 0;
+  for (var d9 = 1; d9 <= 9; d9++) { histSched[iso9(d9)] = []; if (HIST_NO_TAB.indexOf(d9) < 0) histAtt[iso9(d9)] = []; }
+  HIST.forEach(function (h) {
+    var r0 = roster.filter(function (r) { return r.phone === h[0]; })[0];
+    h[1].forEach(function (d9) { histSched[iso9(d9)].push({ ts: ++hn, name: r0.name, phone: r0.phone, value: '100+' }); });
+    h[2].forEach(function (d9) { if (histAtt[iso9(d9)]) histAtt[iso9(d9)].push({ name: r0.name, phone: r0.phone, delivered: 40 + d9 }); });
+  });
+  var REL = eReliability(eBuildRoster(roster), eBuildAliases([]), histSched, histAtt, '2026-12-10');
+  function attachRel(items) { (items || []).forEach(function (it) { var r = it.key ? REL.byKey[it.key] : null;
+    it.rel = { sched: r ? r.sched : 0, noShow: r ? r.noShow : 0, rate: r ? r.rate : null, level: r ? r.level : '', text: eRelText(r), dates: r ? r.noShowDates : [] }; }); }
   var ROUTES = ['1A','1B','1C','1D','1E','2A','2B','2C','2D','2E'];
   var aliases = [], later = {}, tokens = {};
   window.MOCK = { routes: ROUTES, title: 'Driver Route Assignment Summary _ batch16426   2026/12/10',
@@ -565,6 +685,8 @@ if (typeof module !== 'undefined') module.exports = { eNormPhone: eNormPhone, eN
     base.state = d.hasData ? 'ok' : 'no_schedule';
     base.stats = { available: d.available, expectedVolume: d.expectedVolume, unassigned: mismatch ? null : d.unassigned, assigned: mismatch ? null : d.assignedAvailable,
       progress: mismatch ? null : d.progress, duplicates: asg.duplicates.length, pendingCount: d.pendingCount, pendingVolume: d.pendingVolume };
+    attachRel(d.list); attachRel(d.blacklisted);
+    base.relInfo = { ok: true, from: REL.meta.days[0], to: REL.meta.days[REL.meta.days.length - 1], days: REL.meta.days.length, missing: REL.meta.missing.length, unmatched: REL.meta.unmatchedKeys };
     base.list = d.list; base.blacklisted = d.blacklisted || []; base.tempDrivers = mismatch ? [] : d.tempDrivers; base.unparsed = d.unparsed;
     base.pending = d.pending.map(function (p, i) { var k = 'T' + i; tokens[k] = p; var lk = eNormName(p.subName) + '|' + p.phoneKey;
       return { token: k, subName: p.subName, subPhone: p.subPhone, vol: p.vol, reason: p.reason, suggestions: p.suggestions.map(function (s) { return s.name; }), later: !!later[lk] }; });
