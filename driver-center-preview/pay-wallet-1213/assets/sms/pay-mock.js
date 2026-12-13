@@ -1,5 +1,5 @@
 /* PREVIEW ONLY — mock backend for the Wallet UI preview. No network, no SMS/email, no real driver data.
-   Every name, amount, count and date below is made up. ?scenario= main | nodate | bonus | invalid | conflict | signedout  (&lang=en|es|zh)
+   Every name, amount, count and date below is made up. ?scenario= main | lastpaid | bonus | invalid | conflict | signedout | noid  (&lang=en|es|zh)
    Demo sign-in code: 123456. */
 (function () {
   var q = new URLSearchParams(location.search);
@@ -16,16 +16,29 @@
   } catch (e) {}
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function periods() { return window.DEL_PAY_LOOKUP._periods(new Date()); }
+  function addD(ymd, n) { var d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)); return d.toISOString().slice(0, 10); }
+  function hol(y) {
+    var out = {}, p2 = function (n) { return (n < 10 ? "0" : "") + n; }, Y = function (mo, dd) { return y + "-" + p2(mo) + "-" + p2(dd); };
+    var dow = function (s) { return new Date(s + "T12:00:00Z").getUTCDay(); };
+    var nth = function (mo, dw, n) { var d = Y(mo, 1); while (dow(d) !== dw) d = addD(d, 1); return addD(d, 7 * (n - 1)); };
+    var last = function (mo, dw) { var d = mo === 12 ? y + "-12-31" : addD(Y(mo + 1, 1), -1); while (dow(d) !== dw) d = addD(d, -1); return d; };
+    var fixed = function (mo, dd) { var d = Y(mo, dd), w = dow(d); if (w === 0) out[addD(d, 1)] = 1; else if (w !== 6) out[d] = 1; };
+    fixed(1, 1); out[nth(1, 1, 3)] = 1; out[nth(2, 1, 3)] = 1; out[last(5, 1)] = 1; fixed(6, 19); fixed(7, 4); out[nth(9, 1, 1)] = 1; out[nth(10, 1, 2)] = 1; fixed(11, 11); out[nth(11, 4, 4)] = 1; fixed(12, 25);
+    return out; }
+  function bd(ymd, n) { var d = ymd, l = n; while (l > 0) { d = addD(d, 1); var w = new Date(d + "T12:00:00Z").getUTCDay(); if (w !== 0 && w !== 6 && !hol(+d.slice(0, 4))[d]) l--; } return d; }
+  function depAfter(fri) { return { from: bd(fri, 1), to: bd(fri, 3) }; }
   function data() {
     if (SC === "conflict") return { ok: false, contactSupport: true, error: "Please Contact Driver Support." };
     var P = periods();
     var prevBill = { totalDelivered: "199", secondStop: "24", penalty: "0", netPay: "304.70", paymentStatus: "Processed", firstStop: "175", formula: { first: 175, second: 24, adjustments: [] } };
-    if (SC === "main" || SC === "bonus") { prevBill.releasedOn = "2026-12-11"; prevBill.expectedDeposit = { from: "2026-12-14", to: "2026-12-16" }; }
+    // v6.1: released statements always carry the Friday payday (period end + 7) and Friday + 1..3 bank business days.
+    prevBill.releasedOn = P[2].payDate; prevBill.expectedDeposit = depAfter(P[2].payDate);
     if (SC === "bonus") { prevBill.netPay = "329.70"; prevBill.formula.adjustments = [{ kind: "bonus", amount: 25 }]; prevBill.adjustments = prevBill.formula.adjustments; }
     if (SC === "invalid") prevBill = { totalDelivered: "20", secondStop: "24", penalty: "0", netPay: "30.00", paymentStatus: "", countsInvalid: true };
-    return { ok: true, verified: true, driver: "Sandra Vargas", periods: [
+    return { ok: true, verified: true, driver: SC === "noid" ? "Demo NoId Driver" : "Sandra Vargas", periods: [
       { key: "current", weekStart: P[0].weekStart, weekEnd: P[0].weekEnd, status: "in_progress" },
-      { key: "last", weekStart: P[1].weekStart, weekEnd: P[1].weekEnd, payDate: P[1].payDate, status: "not_available" },
+      { key: "last", weekStart: P[1].weekStart, weekEnd: P[1].weekEnd, payDate: P[1].payDate, status: SC === "lastpaid" ? "available" : "not_available",
+        bill: SC === "lastpaid" ? { totalDelivered: "250", secondStop: "40", penalty: "10.00", netPay: "380.50", paymentStatus: "", firstStop: "210", formula: { first: 210, second: 40, adjustments: [] }, releasedOn: P[1].payDate, expectedDeposit: depAfter(P[1].payDate) } : undefined },
       { key: "previous", weekStart: P[2].weekStart, weekEnd: P[2].weekEnd, status: "available", bill: prevBill }
     ] };
   }
@@ -48,9 +61,9 @@
   };
   var NOTE = { zh: "预览演示：模拟数据，不连真实后台，不发短信。演示验证码 123456", en: "Preview: mock data, no real backend, no SMS. Demo code 123456", es: "Vista previa: datos simulados, sin servidor real ni SMS. Código 123456" };
   var LBL = {
-    zh: { main: "已发布 + 已发款（有到账日期）", nodate: "已发布，但没有实际发款日期", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）" },
-    en: { main: "Released + paid (deposit dates)", nodate: "Released, no actual payment date", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)" },
-    es: { main: "Publicado + pagado (fechas de depósito)", nodate: "Publicado, sin fecha real de pago", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)" }
+    zh: { main: "已发布 + 已发款（有到账日期）", lastpaid: "上周也已发布（周五 12月18日 发薪）", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）", noid: "没有 DEL ID 的司机" },
+    en: { main: "Released + paid (deposit dates)", lastpaid: "Last Week released too (Friday Dec 18)", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)", noid: "Driver without a DEL ID" },
+    es: { main: "Publicado + pagado (fechas de depósito)", lastpaid: "Semana pasada también publicada (viernes 18 dic)", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)", noid: "Conductor sin DEL ID" }
   };
   document.addEventListener("DOMContentLoaded", function () {
     var l = LBL[LANG] ? LANG : "en";

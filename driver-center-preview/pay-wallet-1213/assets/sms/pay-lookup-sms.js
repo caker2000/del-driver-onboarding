@@ -1,4 +1,6 @@
-/* Pay lookup v6 (Wallet UI, 2026-12-13 PREVIEW): navy identity card (Master name from backend), Weekly Earnings with
+/* Pay lookup v6.1 (Wallet UI, 2026-12-13 PREVIEW): name from 账款 roster, Released on = Friday payday,
+   Contact Payment Support -> email spxsupportteam (and keeps the WhatsApp entry). Needs pay-lookup Apps Script v6.1.
+   Pay lookup v6 (Wallet UI, 2026-12-13 PREVIEW): navy identity card (Master name from backend), Weekly Earnings with
    3 rolling Sat–Fri periods, released detail (Net Payment / Total / First+Second Stop / Penalties / formula / deposit).
    Sign-in (DEL_AUTH) unchanged. Needs pay-lookup Apps Script v6.
    Pay lookup v5: SMS or email code sign-in via DEL_AUTH (del-auth.js) + Weekly Pay History.
@@ -515,7 +517,7 @@
       st: { in_progress: "In Progress", available: "Released", not_available: "Pending", not_found: "No statement", review: "Contact support", load_error: "Unavailable" },
       payday: "Payday: {d}", net: "Net Payment", total: "Total Delivered", sum: "First Stop + Second Stop", first: "First Stop", second: "Second Stop",
       pen: "Penalties", calc: "Payment Calculation", fRate: "First Rate", sRate: "Second Rate", fPen: "Penalties", bonus: "Bonus", adjustment: "Adjustment",
-      deposit: "Expected Bank Deposit", released: "Released on {d}",
+      deposit: "Expected Bank Deposit", released: "Released on {d} (Friday payday)", wa: "WhatsApp", emailSubject: "[Payment Question] Payment question",
       invalid: "Delivery counts are under review. Your Net Payment above is the published amount.",
       progress: "This week is still in progress.", pendingMsg: "This statement has not been published yet.",
       notice: "Payments typically arrive within 1–3 business days after processing.",
@@ -523,10 +525,10 @@
     es: { driverName: "Nombre del conductor", verified: "Identidad verificada", notYou: "¿No es tu nombre? Cierra sesión y contacta con soporte.",
       weekly: "Ganancias semanales", weeklySub: "Tus últimos 3 periodos de pago",
       keys: { current: "Esta semana", last: "Semana pasada", previous: "Hace 2 semanas" },
-      st: { in_progress: "En curso", available: "Publicado", not_available: "Pendiente", not_found: "Sin estado de pago", review: "Contacta soporte", load_error: "No disponible" },
-      payday: "Día de pago: {d}", net: "Pago neto", total: "Total entregado", sum: "Primera parada + Segunda parada", first: "Primera parada", second: "Segunda parada",
-      pen: "Penalizaciones", calc: "Cálculo del pago", fRate: "Primera tarifa", sRate: "Segunda tarifa", fPen: "Penalizaciones", bonus: "Bono", adjustment: "Ajuste",
-      deposit: "Depósito bancario estimado", released: "Publicado el {d}",
+      st: { in_progress: "En curso", available: "Publicado", not_available: "Pendiente", not_found: "Sin recibo de pago", review: "Contacta con soporte", load_error: "No disponible" },
+      payday: "Fecha de pago: {d}", net: "Pago neto", total: "Total de entregas", sum: "Primera entrega + Segunda entrega", first: "Primera entrega", second: "Segunda entrega",
+      pen: "Deducciones", calc: "Cálculo del pago", fRate: "Tarifa de primera entrega", sRate: "Tarifa de segunda entrega", fPen: "Deducciones", bonus: "Bonificación", adjustment: "Ajuste",
+      deposit: "Depósito bancario estimado", released: "Pagado el {d} (viernes de pago)", wa: "WhatsApp", emailSubject: "[Payment Question] Consulta sobre mi pago",
       invalid: "Las cantidades de entregas están en revisión. El pago neto de arriba es el monto publicado.",
       progress: "Esta semana todavía está en curso.", pendingMsg: "Este estado de pago aún no se ha publicado.",
       notice: "Los pagos suelen recibirse entre 1 y 3 días hábiles después de su procesamiento.",
@@ -537,12 +539,13 @@
       st: { in_progress: "进行中", available: "已发布", not_available: "待发布", not_found: "无账单", review: "请联系客服", load_error: "暂不可用" },
       payday: "发薪日：{d}", net: "实发工资", total: "总派送量", sum: "首派 + 二派（First Stop + Second Stop）", first: "首派 First Stop", second: "二派 Second Stop",
       pen: "罚款", calc: "工资计算方式", fRate: "首派单价", sRate: "二派单价", fPen: "罚款", bonus: "奖金", adjustment: "调整",
-      deposit: "预计到账", released: "{d} 已发款",
+      deposit: "预计到账", released: "{d}（周五发薪日）发款", wa: "WhatsApp", emailSubject: "[Payment Question] 工资问题咨询",
       invalid: "派送件数正在核对中。上面的实发工资是财务已发布的金额。",
       progress: "本周尚未结束。", pendingMsg: "该账期账单尚未发布。",
       notice: "工资处理完成后，通常在1–3个工作日内到账。",
       support: "联系财务客服", secure: "安全加密 · DEL Driver Center", out: "退出" }
   };
+  var PAY_MAILTO = "mailto:spxsupportteam@gmail.com";   /* Caker 12/13: finance support email */
   var driverName = "";            // from backend (Master Database Full Name); memory only, never stored
   function wt() { return W[lang] || W.en; }
   var SHIELD_OK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#22C55E" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -631,7 +634,8 @@
       '<div class="pw-card"><div class="pw-h"><h2>' + esc(w.weekly) + "</h2><p>" + esc(w.weeklySub) + "</p></div>" +
       periods.map(function (p) { return wPeriod(p, w, loc, latest); }).join("") + "</div>" +
       '<p class="pw-notice">' + esc(w.notice) + "</p>" +
-      (WA_URL ? '<a class="pw-support" href="' + esc(WA_URL) + '" target="_blank" rel="noopener noreferrer"><span>' + esc(w.support) + "</span>" + chev() + "</a>" : "") +
+      '<div class="pw-sup"><a class="pw-support" href="' + esc(PAY_MAILTO + "?subject=" + encodeURIComponent(w.emailSubject)) + '"><span>' + esc(w.support) + "</span>" + chev() + "</a>" +
+      (WA_URL ? '<a class="pw-wa" href="' + esc(WA_URL) + '" target="_blank" rel="noopener noreferrer">' + esc(w.wa) + "</a>" : "") + "</div>" +
       '<button type="button" class="pw-out" id="pl-out">' + esc(w.out) + "</button>" +
       '<p class="pw-secure">' + esc(w.secure) + "</p></div>";
   }
