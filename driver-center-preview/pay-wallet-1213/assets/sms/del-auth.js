@@ -14,8 +14,8 @@
       send: "发送验证码", sending: "正在发送…",
       badPhone: "请输入有效的美国手机号（10 位数字）。", badEmail: "请输入有效的邮箱地址。",
       h2: "输入验证码",
-      sentSms: "如果 {to} 已在 DEL 登记，并且已有发布的工资账单，我们已发送 6 位验证码短信。",
-      sentEmail: "如果 {to} 已在 DEL 登记，并且已有发布的工资账单，我们已发送 6 位验证码邮件（也请看一下垃圾邮件）。",
+      sentSms: "如果 {to} 已在 DEL 登记，我们已发送 6 位验证码短信。",
+      sentEmail: "如果 {to} 已在 DEL 登记，我们已发送 6 位验证码邮件（也请看一下垃圾邮件）。",
       expiresIn: "验证码 {t} 后过期", expired: "验证码已过期，请重新发送。",
       codeLabel: "6 位验证码", verify: "验证并查看", verifying: "正在验证…",
       resend: "重新发送验证码", resendIn: "重新发送（{s} 秒）", change: "换一个手机号或改用邮箱", changeEmail: "换一个邮箱或改用手机号",
@@ -23,7 +23,8 @@
       tooMany: "错误次数太多，请 {w}后再试。", rate: "请求太频繁，请 {w}后再试。",
       daily: "今天的验证码请求次数已用完，请 {w}后再试。", busy: "现在请求的人太多，请 {w}后再试，或改用另一种方式。",
       smsOff: "短信登录暂时不可用，请改用邮箱。", net: "出了点问题，请稍后再试。", support: "请联系司机客服。",
-      help: "没收到验证码？", helpLead: "可能的原因：号码/邮箱不是你在 DEL 登记的，或者你还没有已发布的工资账单。",
+      help: "没收到验证码？", helpLead: "可能的原因：号码/邮箱不是你在 DEL 登记的。",
+      noCodeHint: "没收到验证码？请查看垃圾邮件，或联系财务客服（{e}）。",   // v6.4
       min: "{n} 分钟", sec: "{n} 秒", hr: "{n} 小时"
     },
     en: {
@@ -33,8 +34,8 @@
       send: "Send Verification Code", sending: "Sending…",
       badPhone: "Enter a valid US mobile number (10 digits).", badEmail: "Enter a valid email address.",
       h2: "Enter your code",
-      sentSms: "If {to} is registered with DEL and you have a published pay statement, we sent a 6-digit code by text.",
-      sentEmail: "If {to} is registered with DEL and you have a published pay statement, we sent a 6-digit code by email (check spam too).",
+      sentSms: "If {to} is registered with DEL, we sent a 6-digit code by text.",
+      sentEmail: "If {to} is registered with DEL, we sent a 6-digit code by email (check spam too).",
       expiresIn: "Code expires in {t}", expired: "This code has expired. Please send a new one.",
       codeLabel: "6-digit code", verify: "Verify and view", verifying: "Verifying…",
       resend: "Resend code", resendIn: "Resend ({s}s)", change: "Use another number or email", changeEmail: "Use another email or phone",
@@ -42,7 +43,8 @@
       tooMany: "Too many wrong codes. Try again in {w}.", rate: "Too many requests. Try again in {w}.",
       daily: "You have used today's code requests. Try again in {w}.", busy: "Too many people are signing in right now. Try again in {w}, or use the other method.",
       smsOff: "Text message sign-in is not available right now. Please use email.", net: "Something went wrong. Try again later.", support: "Please Contact Driver Support.",
-      help: "Didn't get a code?", helpLead: "The number or email may not be the one you gave DEL, or you may not have a published pay statement yet.",
+      help: "Didn't get a code?", helpLead: "The number or email may not be the one you gave DEL.",
+      noCodeHint: "Didn't get a code? Check spam, or contact Payment Support ({e}).",   // v6.4
       min: "{n} min", sec: "{n} s", hr: "{n} h"
     },
     es: {
@@ -52,8 +54,8 @@
       send: "Enviar código de verificación", sending: "Enviando…",
       badPhone: "Escriba un número de celular de EE. UU. válido (10 dígitos).", badEmail: "Escriba un correo electrónico válido.",
       h2: "Escriba su código",
-      sentSms: "Si {to} está registrado con DEL y tiene un estado de pago publicado, le enviamos un código de 6 dígitos por mensaje de texto.",
-      sentEmail: "Si {to} está registrado con DEL y tiene un estado de pago publicado, le enviamos un código de 6 dígitos por correo (revise también el spam).",
+      sentSms: "Si {to} está registrado con DEL, le enviamos un código de 6 dígitos por mensaje de texto.",
+      sentEmail: "Si {to} está registrado con DEL, le enviamos un código de 6 dígitos por correo (revise también el spam).",
       expiresIn: "El código vence en {t}", expired: "Este código venció. Envíe uno nuevo.",
       codeLabel: "Código de 6 dígitos", verify: "Verificar y ver", verifying: "Verificando…",
       resend: "Reenviar código", resendIn: "Reenviar ({s} s)", change: "Usar otro número o correo", changeEmail: "Usar otro correo o teléfono",
@@ -61,7 +63,8 @@
       tooMany: "Demasiados códigos incorrectos. Inténtelo de nuevo en {w}.", rate: "Demasiadas solicitudes. Inténtelo de nuevo en {w}.",
       daily: "Ya usó las solicitudes de código de hoy. Inténtelo de nuevo en {w}.", busy: "Hay muchas personas entrando ahora. Inténtelo en {w} o use el otro método.",
       smsOff: "El inicio por mensaje de texto no está disponible ahora. Use el correo.", net: "Algo salió mal. Inténtelo de nuevo más tarde.", support: "Comuníquese con el soporte para conductores.",
-      help: "¿No recibió el código?", helpLead: "Puede que el número o correo no sea el que dio a DEL, o que aún no tenga un estado de pago publicado.",
+      help: "¿No recibió el código?", helpLead: "Puede que el número o correo no sea el que dio a DEL.",
+      noCodeHint: "¿No recibió el código? Revise el spam o comuníquese con soporte de pagos ({e}).",   // v6.4
       min: "{n} min", sec: "{n} s", hr: "{n} h"
     }
   };
@@ -142,6 +145,7 @@
       var sent = (st.ch === "sms" ? x.sentSms : x.sentEmail).split("{to}");
       return (opts.headerHtml ? opts.headerHtml() : "") + '<div class="pl-card da-card"><h2 class="pl-title">' + esc(x.h2) + "</h2>" +
         '<div class="da-sent">' + (st.ch === "sms" ? phoneIcon() : mailIcon()) + "<p>" + esc(sent[0]) + "<b>" + esc(st.to) + "</b>" + esc(sent[1] || "") + "</p></div>" +
+        '<p class="da-nocode">' + noCodeHintHtml(x) + "</p>" +
         '<label for="da-code">' + esc(x.codeLabel) + "</label>" +
         '<input id="da-code" class="da-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"' + (expired ? " disabled" : "") + ">" +
         '<p class="da-timer' + (expired ? " is-exp" : "") + '" id="da-timer">' + esc(expired ? x.expired : x.expiresIn.replace("{t}", mmss(left))) + "</p>" +
@@ -241,6 +245,11 @@
       if (change) change.addEventListener("click", function () { clearInterval(timer); st.step = "choose"; st.sentAt = 0; setMsg("", ""); save(); render(); });
       var help = document.getElementById("da-help");
       if (help) help.addEventListener("toggle", function () { st.helpOpen = help.open; });
+    }
+    // v6.4: small hint under the "code sent" message; the support address is a mailto link.
+    function noCodeHintHtml(x) {
+      var parts = String(x.noCodeHint || "").split("{e}"), mail = "spxsupportteam@gmail.com";
+      return esc(parts[0]) + '<a href="mailto:' + mail + '">' + mail + "</a>" + esc(parts[1] || "");
     }
     function phoneIcon() { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>'; }
     function mailIcon() { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'; }

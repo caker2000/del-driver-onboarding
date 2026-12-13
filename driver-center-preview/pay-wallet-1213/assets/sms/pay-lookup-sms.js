@@ -1,4 +1,6 @@
-/* Pay lookup v6.2 (Wallet UI, 2026-12-13 PREVIEW): payment-status badge (付款状态) + bank-info-needed notice.
+/* Pay lookup v6.4 (Wallet UI, 2026-12-13 PREVIEW): running week shown as a one-line note, list = 3 most recent released periods,
+   "no pay statements yet" state, "didn't get a code?" hint under the code-sent message.
+   Pay lookup v6.2 (Wallet UI, 2026-12-13 PREVIEW): payment-status badge (付款状态) + bank-info-needed notice.
    Pay lookup v6.1 (Wallet UI, 2026-12-13 PREVIEW): name from 账款 roster, Released on = Friday payday,
    Contact Payment Support -> email spxsupportteam (and keeps the WhatsApp entry). Needs pay-lookup Apps Script v6.1.
    Pay lookup v6 (Wallet UI, 2026-12-13 PREVIEW): navy identity card (Master name from backend), Weekly Earnings with
@@ -514,7 +516,9 @@
   var W = {
     en: { driverName: "Driver Name", verified: "Identity Verified", notYou: "Not your name? Sign out and contact Support.",
       weekly: "Weekly Earnings", weeklySub: "Your last 3 pay periods",
-      keys: { current: "This Week", last: "Last Week", previous: "2 Weeks Ago" },
+      keys: { current: "This Week", last: "Last Week", previous: "2 Weeks Ago", older: "3 Weeks Ago" },
+      weeksAgo: "{n} weeks ago", thisWeekNote: "This week's statement ({r}) is not out yet.",
+      noneTitle: "No pay statements yet", noneText: "There are no pay statements for you in the latest released pay periods. If you worked during these periods, please contact Payment Support.",
       st: { in_progress: "In Progress", available: "Released", not_available: "Pending", not_found: "No statement", review: "Contact support", load_error: "Unavailable" },
       payday: "Payday: {d}", net: "Net Payment", total: "Total Delivered", sum: "First Stop + Second Stop", first: "First Stop", second: "Second Stop",
       pen: "Penalties", calc: "Payment Calculation", fRate: "First Rate", sRate: "Second Rate", fPen: "Penalties", bonus: "Bonus", adjustment: "Adjustment",
@@ -528,7 +532,9 @@
       support: "Contact Payment Support", secure: "Secure & Private · DEL Driver Center", out: "Sign out" },
     es: { driverName: "Nombre del conductor", verified: "Identidad verificada", notYou: "¿No es tu nombre? Cierra sesión y contacta con soporte.",
       weekly: "Ganancias semanales", weeklySub: "Tus últimos 3 periodos de pago",
-      keys: { current: "Esta semana", last: "Semana pasada", previous: "Hace 2 semanas" },
+      keys: { current: "Esta semana", last: "Semana pasada", previous: "Hace 2 semanas", older: "Hace 3 semanas" },
+      weeksAgo: "Hace {n} semanas", thisWeekNote: "El estado de pago de esta semana ({r}) aún no ha salido.",
+      noneTitle: "Aún no hay estados de pago", noneText: "No hay estados de pago a tu nombre en los últimos periodos publicados. Si trabajaste durante estos periodos, comunícate con soporte de pagos.",
       st: { in_progress: "En curso", available: "Publicado", not_available: "Pendiente", not_found: "Sin recibo de pago", review: "Contacta con soporte", load_error: "No disponible" },
       payday: "Fecha de pago: {d}", net: "Pago neto", total: "Total de entregas", sum: "Primera entrega + Segunda entrega", first: "Primera entrega", second: "Segunda entrega",
       pen: "Deducciones", calc: "Cálculo del pago", fRate: "Tarifa de primera entrega", sRate: "Tarifa de segunda entrega", fPen: "Deducciones", bonus: "Bonificación", adjustment: "Ajuste",
@@ -542,7 +548,9 @@
       support: "Contactar con soporte de pagos", secure: "Seguro y privado · DEL Driver Center", out: "Cerrar sesión" },
     zh: { driverName: "司机姓名", verified: "身份已验证", notYou: "如果显示的不是您的姓名，请退出并联系客服。",
       weekly: "每周收入", weeklySub: "最近 3 个账期",
-      keys: { current: "本周", last: "上周", previous: "两周前" },
+      keys: { current: "本周", last: "上周", previous: "两周前", older: "三周前" },
+      weeksAgo: "{n} 周前", thisWeekNote: "本周 {r} 账单未出",
+      noneTitle: "暂无工资账单", noneText: "最近已发布的账期里没有你的工资账单。如果你在这些账期内跑过单，请联系财务客服。",
       st: { in_progress: "进行中", available: "已发布", not_available: "待发布", not_found: "无账单", review: "请联系客服", load_error: "暂不可用" },
       payday: "发薪日：{d}", net: "实发工资", total: "总派送量", sum: "首派 + 二派（First Stop + Second Stop）", first: "首派 First Stop", second: "二派 Second Stop",
       pen: "罚款", calc: "工资计算方式", fRate: "首派单价", sRate: "二派单价", fPen: "罚款", bonus: "奖金", adjustment: "调整",
@@ -556,7 +564,8 @@
       support: "联系财务客服", secure: "安全加密 · DEL Driver Center", out: "退出" }
   };
   var PAY_MAILTO = "mailto:spxsupportteam@gmail.com";   /* Caker 12/13: finance support email */
-  var driverName = "";            // from backend (Master Database Full Name); memory only, never stored
+  var driverName = "";
+  var currentPeriod = null;       /* v6.4: running week from backend (currentPeriod), note only */            // from backend (Master Database Full Name); memory only, never stored
   function wt() { return W[lang] || W.en; }
   var SHIELD_OK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#22C55E" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function numText(n) { return Number(n).toLocaleString("en-US"); }
@@ -652,9 +661,31 @@
     }
     return '<div class="pw-period' + (open ? " is-open" : "") + (p.key === latestKey ? " is-latest" : "") + '">' +
       '<button type="button" class="pw-head" data-period="' + esc(p.key) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
-      '<div class="pw-hl"><div class="pw-key">' + esc(w.keys[p.key] || p.key) + '</div><div class="pw-range">' + esc(wRange(p.weekStart, p.weekEnd, loc)) + "</div>" + meta + "</div>" +
+      '<div class="pw-hl"><div class="pw-key">' + esc(wKeyLabel(p, w)) + '</div><div class="pw-range">' + esc(wRange(p.weekStart, p.weekEnd, loc)) + "</div>" + meta + "</div>" +
       '<div class="pw-hr"><span class="pw-sts"><span class="pw-st pw-st-' + esc(st) + '">' + esc(label) + "</span>" + payBadge(p, w) + "</span>" + chev() + "</div></button>" +
       (open ? '<div class="pw-body">' + body + "</div>" : "") + "</div>";
+  }
+  /* v6.4: label from the period's distance to the running week (backend keys: last / previous / older / pYYYY-MM-DD). */
+  function wKeyLabel(p, w) {
+    var cur = allowedPeriods(new Date())[0].weekStart;
+    var off = /^\d{4}-\d{2}-\d{2}$/.test(p.weekStart || "") ? Math.round((Date.parse(cur + "T12:00:00Z") - Date.parse(p.weekStart + "T12:00:00Z")) / (7 * 86400000)) : 0;
+    if (off === 1) return w.keys.last;
+    if (off === 2) return w.keys.previous;
+    if (off === 3) return w.keys.older;
+    if (off > 3) return w.weeksAgo.replace("{n}", off);
+    return w.keys[p.key] || p.key;
+  }
+  function shortRange(a, b, loc) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a || "") || !/^\d{4}-\d{2}-\d{2}$/.test(b || "")) return "";
+    if (loc === "zh") return (+a.slice(5, 7)) + "/" + (+a.slice(8, 10)) + "\u2013" + (+b.slice(5, 7)) + "/" + (+b.slice(8, 10));
+    var M = { en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] }[loc] || [];
+    var f = function (x) { return loc === "es" ? (+x.slice(8, 10)) + " " + M[+x.slice(5, 7) - 1] : M[+x.slice(5, 7) - 1] + " " + (+x.slice(8, 10)); };
+    if (loc === "en" && a.slice(5, 7) === b.slice(5, 7)) return f(a) + "\u2013" + (+b.slice(8, 10));
+    return f(a) + "\u2013" + f(b);
+  }
+  function thisWeekNoteHtml(w, loc) {
+    var cp = currentPeriod && currentPeriod.weekStart ? currentPeriod : allowedPeriods(new Date())[0];
+    return '<p class="pw-thisweek" role="note">' + esc(w.thisWeekNote.replace("{r}", shortRange(cp.weekStart, cp.weekEnd, loc))) + "</p>";
   }
   function latestReleasedKey(periods) {
     for (var i = 0; i < periods.length; i++) if (periods[i].status === "available") return periods[i].key;
@@ -662,13 +693,19 @@
   }
   function walletView() {
     var w = wt(), loc = lang === "zh" ? "zh" : (lang === "es" ? "es" : "en");
-    var periods = state.periods || [], latest = latestReleasedKey(periods);
+    /* v6.4: the running week is never a card (note at the top instead); stacked list, no dropdown. */
+    var periods = (state.periods || []).filter(function (p) { return p.key !== "current" && p.status !== "in_progress"; }), latest = latestReleasedKey(periods);
+    var none = !periods.some(function (p) { return p.status === "available"; });
+    var list = none
+      ? '<div class="pw-none" role="status"><div class="pw-none-h">' + esc(w.noneTitle) + '</div><p>' + esc(w.noneText) + "</p></div>"
+      : periods.map(function (p) { return wPeriod(p, w, loc, latest); }).join("");
     return '<div class="pw">' +
       '<div class="pw-id"><div class="pw-id-cap">' + esc(w.driverName) + '</div><div class="pw-id-name">' + esc(driverName) + "</div>" +
       '<div class="pw-id-ok">' + SHIELD_OK + "<span>" + esc(w.verified) + "</span></div>" +
       '<div class="pw-id-hint">' + esc(w.notYou) + "</div></div>" +
+      thisWeekNoteHtml(w, loc) +
       '<div class="pw-card"><div class="pw-h"><h2>' + esc(w.weekly) + "</h2><p>" + esc(w.weeklySub) + "</p></div>" +
-      periods.map(function (p) { return wPeriod(p, w, loc, latest); }).join("") + "</div>" +
+      list + "</div>" +
       '<p class="pw-notice">' + esc(w.notice) + "</p>" +
       '<div class="pw-sup"><a class="pw-support" href="' + esc(PAY_MAILTO + "?subject=" + encodeURIComponent(w.emailSubject)) + '"><span>' + esc(w.support) + "</span>" + chev() + "</a>" +
       (WA_URL ? '<a class="pw-wa" href="' + esc(WA_URL) + '" target="_blank" rel="noopener noreferrer">' + esc(w.wa) + "</a>" : "") + "</div>" +
@@ -755,7 +792,7 @@
 
   var keepOpen = false, expTimer = 0;
   function clearLiveSession(msg) {
-    driverName = ""; if (expTimer) { clearTimeout(expTimer); expTimer = 0; }
+    driverName = ""; currentPeriod = null; if (expTimer) { clearTimeout(expTimer); expTimer = 0; }
     state.step = 1; state.token = ""; state.periods = null; state.mode = ""; state.email = "";
     liveView = "";
     loginMsg = msg || "";
@@ -789,6 +826,7 @@
     if (d && d.expired) { clearLiveSession(expiredText()); return; }
     if (d && d.ok && Array.isArray(d.periods) && d.periods.length && typeof d.driver === "string" && d.driver.trim()) {
       driverName = d.driver.trim();
+      currentPeriod = d.currentPeriod && typeof d.currentPeriod === "object" ? d.currentPeriod : null;
       state.mode = "live";
       state.periods = d.periods;
       state.step = 3;
@@ -825,7 +863,7 @@
     });
     if (out) out.addEventListener("click", function () {
       var tok = state.token;
-      liveView = ""; driverName = ""; if (expTimer) { clearTimeout(expTimer); expTimer = 0; }
+      liveView = ""; driverName = ""; currentPeriod = null; if (expTimer) { clearTimeout(expTimer); expTimer = 0; }
       state.step = 1; state.token = ""; state.periods = null; state.mode = ""; state.email = ""; state.exp = 0;
       saveState();
       if (getAuth()) auth.reset("");

@@ -1,5 +1,5 @@
 /* PREVIEW ONLY — mock backend for the Wallet UI preview. No network, no SMS/email, no real driver data.
-   Every name, amount, count and date below is made up. ?scenario= main | lastpaid | bonus | invalid | conflict | signedout | noid | bankinfo | hold | pending | unknown | blank  (&lang=en|es|zh)
+   Every name, amount, count and date below is made up. ?scenario= main | noperiods | lastunreleased | lastpaid | bonus | invalid | conflict | signedout | noid | bankinfo | hold | pending | unknown | blank  (&lang=en|es|zh)
    Demo sign-in code: 123456. */
 (function () {
   var q = new URLSearchParams(location.search);
@@ -27,14 +27,21 @@
     return out; }
   function bd(ymd, n) { var d = ymd, l = n; while (l > 0) { d = addD(d, 1); var w = new Date(d + "T12:00:00Z").getUTCDay(); if (w !== 0 && w !== 6 && !hol(+d.slice(0, 4))[d]) l--; } return d; }
   function depAfter(fri) { return { from: bd(fri, 1), to: bd(fri, 3) }; }
-  function data() {
-    if (SC === "conflict") return { ok: false, contactSupport: true, error: "Please Contact Driver Support." };
-    var P = periods();
-    var prevBill = { totalDelivered: "199", secondStop: "24", penalty: "0", netPay: "304.70", paymentStatus: "Processed", firstStop: "175", formula: { first: 175, second: 24, adjustments: [] } };
-    // v6.1: released statements always carry the Friday payday (period end + 7) and Friday + 1..3 bank business days.
+  // v6.4: the running week is returned as currentPeriod (one-line note). periods = the 3 most recent RELEASED periods.
+  // Real sheet on 12/13: weekly tabs 1128-1204 and 1121-1127 exist, there is no 1205-1211 tab, so the 3 released
+  // periods shown are 11/28-12/4, 11/21-11/27 and 11/14-11/20 (the last one only if it is released).
+  // "lastpaid" = 12/5-12/11 has been released, so the list is 12/5, 11/28, 11/21.
+  function per(key, ws) { return { key: key, weekStart: ws, weekEnd: addD(ws, 6) }; }
+  function bill(total, second, net, fri, status) {
+    var b = { totalDelivered: String(total), secondStop: String(second), penalty: "0", netPay: net, paymentStatus: status || "", firstStop: String(total - second), formula: { first: total - second, second: second, adjustments: [] } };
+    if (status === "Processed") b.payState = "paid";
+    b.releasedOn = fri; b.expectedDeposit = depAfter(fri);
+    return b;
+  }
+  function prevBillFor(P) {
+    var prevBill = { totalDelivered: "199", secondStop: "24", penalty: "0", netPay: "304.70", paymentStatus: "Processed", payState: "paid", firstStop: "175", formula: { first: 175, second: 24, adjustments: [] } };
     prevBill.releasedOn = P[2].payDate; prevBill.expectedDeposit = depAfter(P[2].payDate);
     if (SC === "bonus") { prevBill.netPay = "329.70"; prevBill.formula.adjustments = [{ kind: "bonus", amount: 25 }]; prevBill.adjustments = prevBill.formula.adjustments; }
-    // v6.2: payment-status scenarios (付款状态)
     var PS = { bankinfo: ["NEED Bank Info", "bank_info"], hold: ["HOLD", "hold"], pending: ["Pending", "pending"], unknown: ["Check with finance", "other"], blank: ["", ""] }[SC];
     if (PS) {
       prevBill.paymentStatus = PS[0];
@@ -42,17 +49,41 @@
       if (PS[1] === "bank_info" || PS[1] === "hold" || PS[1] === "pending") { delete prevBill.releasedOn; delete prevBill.expectedDeposit; }
     }
     if (SC === "invalid") prevBill = { totalDelivered: "20", secondStop: "24", penalty: "0", netPay: "30.00", paymentStatus: "", countsInvalid: true };
-    return { ok: true, verified: true, driver: SC === "noid" ? "Demo NoId Driver" : "Sandra Vargas", periods: [
-      { key: "current", weekStart: P[0].weekStart, weekEnd: P[0].weekEnd, status: "in_progress" },
-      { key: "last", weekStart: P[1].weekStart, weekEnd: P[1].weekEnd, payDate: P[1].payDate, status: SC === "lastpaid" ? "available" : "not_available",
-        bill: SC === "lastpaid" ? { totalDelivered: "250", secondStop: "40", penalty: "10.00", netPay: "380.50", paymentStatus: "", firstStop: "210", formula: { first: 210, second: 40, adjustments: [] }, releasedOn: P[1].payDate, expectedDeposit: depAfter(P[1].payDate) } : undefined },
-      { key: "previous", weekStart: P[2].weekStart, weekEnd: P[2].weekEnd, status: "available", bill: prevBill }
+    return prevBill;
+  }
+  function data() {
+    if (SC === "conflict") return { ok: false, contactSupport: true, error: "Please Contact Driver Support." };
+    var P = periods();
+    var cur = { weekStart: P[0].weekStart, weekEnd: P[0].weekEnd, status: "in_progress" };
+    var w3 = addD(P[2].weekStart, -7), w4 = addD(P[2].weekStart, -14);        // 11/21 and 11/14
+    var name = SC === "noid" ? "Demo NoId Driver" : "Sandra Vargas";
+    if (SC === "noperiods") {   // Feng Gu-like: roster driver whose only statement is older than the released periods shown
+      name = "SH-Demo  Old".replace(/^SH-\s*/, "").replace(/\s+/g, " ");
+      return { ok: true, verified: true, driver: name, currentPeriod: cur, periods: [
+        Object.assign(per("previous", P[2].weekStart), { status: "not_found" }),
+        Object.assign(per("older", w3), { status: "not_found" }),
+        Object.assign(per("p" + w4, w4), { status: "not_found" })
+      ] };
+    }
+    var pb = prevBillFor(P);
+    if (SC === "lastpaid") {
+      return { ok: true, verified: true, driver: name, currentPeriod: cur, periods: [
+        { key: "last", weekStart: P[1].weekStart, weekEnd: P[1].weekEnd, payDate: P[1].payDate, status: "available",
+          bill: { totalDelivered: "250", secondStop: "40", penalty: "10.00", netPay: "380.50", paymentStatus: "", firstStop: "210", formula: { first: 210, second: 40, adjustments: [] }, releasedOn: P[1].payDate, expectedDeposit: depAfter(P[1].payDate) } },
+        Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb }),
+        Object.assign(per("older", w3), { status: "available", bill: bill(160, 20, "255.00", addD(w3, 13), "Processed") })
+      ] };
+    }
+    return { ok: true, verified: true, driver: name, currentPeriod: cur, periods: [
+      Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb }),
+      Object.assign(per("older", w3), { status: "available", bill: bill(160, 20, "255.00", addD(w3, 13), "Processed") }),
+      Object.assign(per("p" + w4, w4), { status: "available", bill: bill(140, 10, "231.00", addD(w4, 13), "Processed") })
     ] };
   }
   function handle(b) {
     switch (b.action) {
       case "status": { var p = periods()[2]; return { ok: true, latestPeriod: { start: p.weekStart, end: p.weekEnd } }; }
-      case "request": return { ok: true, generic: true, channel: b.channel || "sms", to: "+1 (910) •••-0000", codeTtlSec: 600, resendAfterSec: 60 };
+      case "request": return { ok: true, generic: true, channel: b.channel || "sms", to: b.channel === "email" ? "d•••@example.com" : "+1 (910) •••-0000", codeTtlSec: 600, resendAfterSec: 60 };
       case "verify": return String(b.code) === "123456" ? (SC === "signedout" && (SC = "main"), { ok: true, token: tok(), expiresInSec: 1800 }) : { ok: false, code: "bad_code", attemptsLeft: 4 };
       case "data":
         window.__mock.dataCalls++; window.__mock.lastBody = b;
@@ -68,9 +99,9 @@
   };
   var NOTE = { zh: "预览演示：模拟数据，不连真实后台，不发短信。演示验证码 123456", en: "Preview: mock data, no real backend, no SMS. Demo code 123456", es: "Vista previa: datos simulados, sin servidor real ni SMS. Código 123456" };
   var LBL = {
-    zh: { main: "已发布 + 已发款（有到账日期）", lastpaid: "上周也已发布（周五 12月18日 发薪）", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）", noid: "没有 DEL ID 的司机", bankinfo: "状态：需要银行信息 NEED Bank Info", hold: "状态：HOLD 暂停发放", pending: "状态：Pending 待处理", unknown: "状态：未知值（原样显示）", blank: "状态：空白（不显示标签）" },
-    en: { main: "Released + paid (deposit dates)", lastpaid: "Last Week released too (Friday Dec 18)", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)", noid: "Driver without a DEL ID", bankinfo: "Status: NEED Bank Info", hold: "Status: HOLD", pending: "Status: Pending", unknown: "Status: unknown value (shown as-is)", blank: "Status: blank (no badge)" },
-    es: { main: "Publicado + pagado (fechas de depósito)", lastpaid: "Semana pasada también publicada (viernes 18 dic)", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)", noid: "Conductor sin DEL ID", bankinfo: "Estado: NEED Bank Info", hold: "Estado: HOLD", pending: "Estado: Pending", unknown: "Estado: valor desconocido (tal cual)", blank: "Estado: vacío (sin etiqueta)" }
+    zh: { main: "已发布 + 已发款（有到账日期）", noperiods: "花名册司机，最近已发布账期没有账单（暂无工资账单）", lastpaid: "上周 12/5–12/11 已发布（周五 12月18日 发薪）", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）", noid: "没有 DEL ID 的司机", bankinfo: "状态：需要银行信息 NEED Bank Info", hold: "状态：HOLD 暂停发放", pending: "状态：Pending 待处理", unknown: "状态：未知值（原样显示）", blank: "状态：空白（不显示标签）" },
+    en: { main: "Released + paid (deposit dates)", noperiods: "Roster driver with no statement in the released periods (No pay statements yet)", lastpaid: "Last Week 12/5–12/11 released (Friday Dec 18)", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)", noid: "Driver without a DEL ID", bankinfo: "Status: NEED Bank Info", hold: "Status: HOLD", pending: "Status: Pending", unknown: "Status: unknown value (shown as-is)", blank: "Status: blank (no badge)" },
+    es: { main: "Publicado + pagado (fechas de depósito)", noperiods: "Conductor registrado sin recibos en los periodos publicados (Aún no hay estados de pago)", lastpaid: "Semana pasada 12/5–12/11 publicada (viernes 18 dic)", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)", noid: "Conductor sin DEL ID", bankinfo: "Estado: NEED Bank Info", hold: "Estado: HOLD", pending: "Estado: Pending", unknown: "Estado: valor desconocido (tal cual)", blank: "Estado: vacío (sin etiqueta)" }
   };
   document.addEventListener("DOMContentLoaded", function () {
     var l = LBL[LANG] ? LANG : "en";

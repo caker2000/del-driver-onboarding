@@ -65,3 +65,11 @@
 .pw-bank-h{font-size:14px;font-weight:700}
 .pw-bank p{margin:4px 0 8px;font-size:13px;line-height:1.45}
 .pw-bank-btn{display:inline-block;background:#B54708;color:#fff;font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px;text-decoration:none}
+/* v6.4: this-week note + "no pay statements yet" */
+.pw-thisweek{margin:0;padding:9px 12px;border-radius:10px;background:#F2F4F7;border:1px solid #E1E6EC;color:#475467;font-size:13px;line-height:1.45;text-align:center}
+.pw-none{margin:4px 0 2px;padding:18px 14px;border-radius:12px;background:#F8FAFC;border:1px dashed #CBD5E1;text-align:center}
+.pw-none-h{font-size:16px;font-weight:700;color:#152C44}
+.pw-none p{margin:6px 0 0;font-size:13px;line-height:1.5;color:#475467}
+/* v6.4: hint under the "code sent" message */
+.paylk .da-nocode{margin:-6px 0 12px;font-size:12.5px;line-height:1.45;color:#667085}
+.paylk .da-nocode a{color:#1D4ED8}
