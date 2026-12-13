@@ -1,4 +1,5 @@
-/* Pay lookup v6.1 (Wallet UI, 2026-12-13 PREVIEW): name from 账款 roster, Released on = Friday payday,
+/* Pay lookup v6.2 (Wallet UI, 2026-12-13 PREVIEW): payment-status badge (付款状态) + bank-info-needed notice.
+   Pay lookup v6.1 (Wallet UI, 2026-12-13 PREVIEW): name from 账款 roster, Released on = Friday payday,
    Contact Payment Support -> email spxsupportteam (and keeps the WhatsApp entry). Needs pay-lookup Apps Script v6.1.
    Pay lookup v6 (Wallet UI, 2026-12-13 PREVIEW): navy identity card (Master name from backend), Weekly Earnings with
    3 rolling Sat–Fri periods, released detail (Net Payment / Total / First+Second Stop / Penalties / formula / deposit).
@@ -518,6 +519,9 @@
       payday: "Payday: {d}", net: "Net Payment", total: "Total Delivered", sum: "First Stop + Second Stop", first: "First Stop", second: "Second Stop",
       pen: "Penalties", calc: "Payment Calculation", fRate: "First Rate", sRate: "Second Rate", fPen: "Penalties", bonus: "Bonus", adjustment: "Adjustment",
       deposit: "Expected Bank Deposit", released: "Released on {d} (Friday payday)", wa: "WhatsApp", emailSubject: "[Payment Question] Payment question",
+      ps: { paid: "Processed", bank_info: "Bank info needed", hold: "On hold", pending: "Pending" },
+      bankTitle: "Bank info needed", bankText: "Please submit or update your bank information. Your payment can't be sent until your bank info is on file.",
+      bankBtn: "Submit / update bank info", bankForm: "https://del-express.github.io/del-driver-payment-info/",
       invalid: "Delivery counts are under review. Your Net Payment above is the published amount.",
       progress: "This week is still in progress.", pendingMsg: "This statement has not been published yet.",
       notice: "Payments typically arrive within 1–3 business days after processing.",
@@ -529,6 +533,9 @@
       payday: "Fecha de pago: {d}", net: "Pago neto", total: "Total de entregas", sum: "Primera entrega + Segunda entrega", first: "Primera entrega", second: "Segunda entrega",
       pen: "Deducciones", calc: "Cálculo del pago", fRate: "Tarifa de primera entrega", sRate: "Tarifa de segunda entrega", fPen: "Deducciones", bonus: "Bonificación", adjustment: "Ajuste",
       deposit: "Depósito bancario estimado", released: "Pagado el {d} (viernes de pago)", wa: "WhatsApp", emailSubject: "[Payment Question] Consulta sobre mi pago",
+      ps: { paid: "Procesado", bank_info: "Falta información bancaria", hold: "Pago retenido", pending: "Pendiente" },
+      bankTitle: "Falta información bancaria", bankText: "Envía o actualiza tu información bancaria. Tu pago no se puede enviar hasta que tengamos tus datos bancarios.",
+      bankBtn: "Enviar / actualizar datos bancarios", bankForm: "https://del-express.github.io/del-driver-payment-info/?lang=es",
       invalid: "Las cantidades de entregas están en revisión. El pago neto de arriba es el monto publicado.",
       progress: "Esta semana todavía está en curso.", pendingMsg: "Este estado de pago aún no se ha publicado.",
       notice: "Los pagos suelen recibirse entre 1 y 3 días hábiles después de su procesamiento.",
@@ -540,6 +547,9 @@
       payday: "发薪日：{d}", net: "实发工资", total: "总派送量", sum: "首派 + 二派（First Stop + Second Stop）", first: "首派 First Stop", second: "二派 Second Stop",
       pen: "罚款", calc: "工资计算方式", fRate: "首派单价", sRate: "二派单价", fPen: "罚款", bonus: "奖金", adjustment: "调整",
       deposit: "预计到账", released: "{d}（周五发薪日）发款", wa: "WhatsApp", emailSubject: "[Payment Question] 工资问题咨询",
+      ps: { paid: "已处理", bank_info: "需要银行信息", hold: "暂停发放", pending: "待处理" },
+      bankTitle: "需要银行信息", bankText: "请提交或更新您的银行信息。在银行信息登记之前，工资无法发放。",
+      bankBtn: "提交 / 更新银行信息", bankForm: "https://del-express.github.io/del-driver-payment-info/",
       invalid: "派送件数正在核对中。上面的实发工资是财务已发布的金额。",
       progress: "本周尚未结束。", pendingMsg: "该账期账单尚未发布。",
       notice: "工资处理完成后，通常在1–3个工作日内到账。",
@@ -574,11 +584,35 @@
     });
     return s;
   }
-  function releasedDetail(p, w, loc) {
+  /* v6.2: 付款状态. Backend sends bill.payState; fall back to classifying the raw value the same way. */
+  function payStateOf(b) {
+    if (!b) return "";
+    if (b.payState) return b.payState;
+    var k = String(b.paymentStatus || "").trim().toLowerCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ");
+    if (!k) return "";
+    if (/^(processed|paid)$/.test(k)) return "paid";
+    if (/bank/.test(k) && /(need|needed|missing|required|update)/.test(k)) return "bank_info";
+    if (/^(hold|on hold|held)$/.test(k)) return "hold";
+    if (/^(pending|unpaid|not paid|verify status)$/.test(k)) return "pending";
+    return "other";
+  }
+  function payBadge(p, w) {
+    if (p.status !== "available" || !p.bill) return "";
+    var ps = payStateOf(p.bill);
+    if (!ps) return "";
+    var txt = ps === "other" ? String(p.bill.paymentStatus || "").trim() : (w.ps[ps] || ps);
+    if (!txt) return "";
+    return '<span class="pw-ps pw-ps-' + esc(ps) + '">' + esc(txt) + "</span>";
+  }
+  function bankNotice(w) {
+    return '<div class="pw-bank" role="alert"><div class="pw-bank-h">⚠ ' + esc(w.bankTitle) + '</div><p>' + esc(w.bankText) + "</p>" +
+      '<a class="pw-bank-btn" href="' + esc(w.bankForm) + '" target="_blank" rel="noopener noreferrer">' + esc(w.bankBtn) + " ›</a></div>";
+  }
+  function releasedDetail(p, w, loc, ps) {
     var b = p.bill || {};
     var net = amtNum(b.netPay);
     if (net == null) return '<p class="pw-msg">' + esc((T[lang] || T.en).supportMsg) + "</p>";
-    var html = '<div class="pw-net"><div class="pw-cap">' + esc(w.net) + '</div><div class="pw-net-amt">' + esc(usd(net)) + "</div></div>";
+    var html = (ps === "bank_info" ? bankNotice(w) : "") + '<div class="pw-net"><div class="pw-cap">' + esc(w.net) + '</div><div class="pw-net-amt">' + esc(usd(net)) + "</div></div>";
     var tot = String(b.totalDelivered == null ? "" : b.totalDelivered).trim(), sec = String(b.secondStop == null ? "" : b.secondStop).trim();
     if (!b.countsInvalid && b.firstStop != null) {
       html += '<div class="pw-qty"><div class="pw-cap">' + esc(w.total) + '</div><div class="pw-total">' + esc(countText(tot)) + "</div>" +
@@ -595,7 +629,8 @@
     var ft = b.countsInvalid ? "" : formulaText(b, w);
     if (ft) html += '<div class="pw-calc"><div class="pw-calc-h">' + esc(w.calc) + '</div><div class="pw-formula">' + esc(ft) + "</div></div>";
     var dep = wDepRange(b.expectedDeposit, loc);
-    if (dep && /^\d{4}-\d{2}-\d{2}$/.test(b.releasedOn || "")) {
+    var notPaid = ps === "bank_info" || ps === "hold" || ps === "pending";
+    if (!notPaid && dep && /^\d{4}-\d{2}-\d{2}$/.test(b.releasedOn || "")) {
       html += '<div class="pw-dep">' + calIcon() + '<div><div class="pw-dep-h">' + esc(w.deposit) + '</div><div class="pw-dep-d">' + esc(dep) + "</div>" +
         '<div class="pw-dep-r">' + esc(w.released.replace("{d}", wDay(b.releasedOn, true, loc))) + "</div></div></div>";
     }
@@ -608,8 +643,9 @@
     var meta = "";
     if (p.key === "last" && /^\d{4}-\d{2}-\d{2}$/.test(p.payDate || "")) meta = '<div class="pw-payday">' + esc(w.payday.replace("{d}", wDay(p.payDate, true, loc))) + "</div>";
     var body = "";
+    var ps = st === "available" ? payStateOf(p.bill) : "";
     if (open) {
-      if (st === "available") body = releasedDetail(p, w, loc);
+      if (st === "available") body = releasedDetail(p, w, loc, ps);
       else if (st === "in_progress") body = '<p class="pw-msg">' + esc(w.progress) + "</p>";
       else if (st === "not_available") body = '<p class="pw-msg">' + esc(w.pendingMsg) + "</p>";
       else body = '<p class="pw-msg">' + esc((T[lang] || T.en)[STATUS_MSG[st]] || w.pendingMsg) + "</p>";
@@ -617,7 +653,7 @@
     return '<div class="pw-period' + (open ? " is-open" : "") + (p.key === latestKey ? " is-latest" : "") + '">' +
       '<button type="button" class="pw-head" data-period="' + esc(p.key) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
       '<div class="pw-hl"><div class="pw-key">' + esc(w.keys[p.key] || p.key) + '</div><div class="pw-range">' + esc(wRange(p.weekStart, p.weekEnd, loc)) + "</div>" + meta + "</div>" +
-      '<div class="pw-hr"><span class="pw-st pw-st-' + esc(st) + '">' + esc(label) + "</span>" + chev() + "</div></button>" +
+      '<div class="pw-hr"><span class="pw-sts"><span class="pw-st pw-st-' + esc(st) + '">' + esc(label) + "</span>" + payBadge(p, w) + "</span>" + chev() + "</div></button>" +
       (open ? '<div class="pw-body">' + body + "</div>" : "") + "</div>";
   }
   function latestReleasedKey(periods) {

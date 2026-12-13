@@ -1,5 +1,5 @@
 /* PREVIEW ONLY — mock backend for the Wallet UI preview. No network, no SMS/email, no real driver data.
-   Every name, amount, count and date below is made up. ?scenario= main | lastpaid | bonus | invalid | conflict | signedout | noid  (&lang=en|es|zh)
+   Every name, amount, count and date below is made up. ?scenario= main | lastpaid | bonus | invalid | conflict | signedout | noid | bankinfo | hold | pending | unknown | blank  (&lang=en|es|zh)
    Demo sign-in code: 123456. */
 (function () {
   var q = new URLSearchParams(location.search);
@@ -34,6 +34,13 @@
     // v6.1: released statements always carry the Friday payday (period end + 7) and Friday + 1..3 bank business days.
     prevBill.releasedOn = P[2].payDate; prevBill.expectedDeposit = depAfter(P[2].payDate);
     if (SC === "bonus") { prevBill.netPay = "329.70"; prevBill.formula.adjustments = [{ kind: "bonus", amount: 25 }]; prevBill.adjustments = prevBill.formula.adjustments; }
+    // v6.2: payment-status scenarios (付款状态)
+    var PS = { bankinfo: ["NEED Bank Info", "bank_info"], hold: ["HOLD", "hold"], pending: ["Pending", "pending"], unknown: ["Check with finance", "other"], blank: ["", ""] }[SC];
+    if (PS) {
+      prevBill.paymentStatus = PS[0];
+      if (PS[1]) prevBill.payState = PS[1]; else delete prevBill.payState;
+      if (PS[1] === "bank_info" || PS[1] === "hold" || PS[1] === "pending") { delete prevBill.releasedOn; delete prevBill.expectedDeposit; }
+    }
     if (SC === "invalid") prevBill = { totalDelivered: "20", secondStop: "24", penalty: "0", netPay: "30.00", paymentStatus: "", countsInvalid: true };
     return { ok: true, verified: true, driver: SC === "noid" ? "Demo NoId Driver" : "Sandra Vargas", periods: [
       { key: "current", weekStart: P[0].weekStart, weekEnd: P[0].weekEnd, status: "in_progress" },
@@ -61,9 +68,9 @@
   };
   var NOTE = { zh: "预览演示：模拟数据，不连真实后台，不发短信。演示验证码 123456", en: "Preview: mock data, no real backend, no SMS. Demo code 123456", es: "Vista previa: datos simulados, sin servidor real ni SMS. Código 123456" };
   var LBL = {
-    zh: { main: "已发布 + 已发款（有到账日期）", lastpaid: "上周也已发布（周五 12月18日 发薪）", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）", noid: "没有 DEL ID 的司机" },
-    en: { main: "Released + paid (deposit dates)", lastpaid: "Last Week released too (Friday Dec 18)", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)", noid: "Driver without a DEL ID" },
-    es: { main: "Publicado + pagado (fechas de depósito)", lastpaid: "Semana pasada también publicada (viernes 18 dic)", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)", noid: "Conductor sin DEL ID" }
+    zh: { main: "已发布 + 已发款（有到账日期）", lastpaid: "上周也已发布（周五 12月18日 发薪）", bonus: "有 Bonus 加项", invalid: "件数异常（二派 > 总数）", conflict: "身份冲突：不返回工资", signedout: "已退出（登录页）", noid: "没有 DEL ID 的司机", bankinfo: "状态：需要银行信息 NEED Bank Info", hold: "状态：HOLD 暂停发放", pending: "状态：Pending 待处理", unknown: "状态：未知值（原样显示）", blank: "状态：空白（不显示标签）" },
+    en: { main: "Released + paid (deposit dates)", lastpaid: "Last Week released too (Friday Dec 18)", bonus: "With a Bonus", invalid: "Invalid counts (Second > Total)", conflict: "Identity conflict: no pay data", signedout: "Signed out (login)", noid: "Driver without a DEL ID", bankinfo: "Status: NEED Bank Info", hold: "Status: HOLD", pending: "Status: Pending", unknown: "Status: unknown value (shown as-is)", blank: "Status: blank (no badge)" },
+    es: { main: "Publicado + pagado (fechas de depósito)", lastpaid: "Semana pasada también publicada (viernes 18 dic)", bonus: "Con bono", invalid: "Cantidades inválidas (2ª > total)", conflict: "Conflicto de identidad: sin datos", signedout: "Sesión cerrada (inicio)", noid: "Conductor sin DEL ID", bankinfo: "Estado: NEED Bank Info", hold: "Estado: HOLD", pending: "Estado: Pending", unknown: "Estado: valor desconocido (tal cual)", blank: "Estado: vacío (sin etiqueta)" }
   };
   document.addEventListener("DOMContentLoaded", function () {
     var l = LBL[LANG] ? LANG : "en";

@@ -54,3 +54,14 @@
 .pw-sup{display:flex;flex-direction:column;gap:0}
 .pw-sup .pw-support{border-radius:12px}
 .pw-wa{align-self:center;font-size:12px;color:#667085;padding:8px 10px 0;text-decoration:underline}
+/* v6.2 payment-status badges */
+.pw-sts{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pw-ps{font-size:11px;font-weight:600;line-height:1.3;padding:2px 7px;border-radius:999px;border:1px solid #E1E6EC;color:#475467;background:#F4F6F8;max-width:130px;text-align:center}
+.pw-ps-paid{color:#15803D;background:#ECFDF3;border-color:#ABEFC6}
+.pw-ps-bank_info{color:#93370D;background:#FFFAEB;border-color:#FEC84B}
+.pw-ps-hold{color:#B42318;background:#FEF3F2;border-color:#FECDCA}
+.pw-ps-pending{color:#475467;background:#F2F4F7;border-color:#D0D5DD}
+.pw-bank{background:#FFFAEB;border:1px solid #FEC84B;border-left:4px solid #F79009;border-radius:12px;padding:10px 12px;color:#7A2E0E}
+.pw-bank-h{font-size:14px;font-weight:700}
+.pw-bank p{margin:4px 0 8px;font-size:13px;line-height:1.45}
+.pw-bank-btn{display:inline-block;background:#B54708;color:#fff;font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px;text-decoration:none}
