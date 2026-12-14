@@ -650,7 +650,7 @@
     var st = p.status || "in_progress";
     var label = w.st[st] || st;
     var meta = "";
-    if (p.key === "last" && /^\d{4}-\d{2}-\d{2}$/.test(p.payDate || "")) meta = '<div class="pw-payday">' + esc(w.payday.replace("{d}", wDay(p.payDate, true, loc))) + "</div>";
+    if (labelWeeksAgo(p.weekEnd) === 1 && /^\d{4}-\d{2}-\d{2}$/.test(p.payDate || "")) meta = '<div class="pw-payday">' + esc(w.payday.replace("{d}", wDay(p.payDate, true, loc))) + "</div>";
     var body = "";
     var ps = st === "available" ? payStateOf(p.bill) : "";
     if (open) {
@@ -665,14 +665,29 @@
       '<div class="pw-hr"><span class="pw-sts"><span class="pw-st pw-st-' + esc(st) + '">' + esc(label) + "</span>" + payBadge(p, w) + "</span>" + chev() + "</div></button>" +
       (open ? '<div class="pw-body">' + body + "</div>" : "") + "</div>";
   }
-  /* v6.4: label from the period's distance to the running week (backend keys: last / previous / older / pYYYY-MM-DD). */
+  /* v6.4b (Caker 12/13 18:54): relative labels by period END date (Friday F) and today's ET date.
+     d = days from F to today; k = floor((d - 1) / 7): 0 = this week (note), 1 = Last Week, 2 = 2 weeks ago, n = n weeks ago.
+     On Sun 12/13: 11/28-12/4 (F 12/4, d 9) = Last Week; 12/5-12/11 (F 12/11, d 2) = this week. */
+  function todayEt() { return ymdFrom(etParts(new Date())); }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
+  function labelWeeksAgo(weekEnd) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekEnd || "")) return -1;
+    var d = daysBetween(weekEnd, todayEt());
+    return d < 1 ? -1 : Math.floor((d - 1) / 7);
+  }
+  function notePeriod() {
+    var today = todayEt(), dow = dowOf(today), back = (dow - 5 + 7) % 7;
+    if (back === 0) back = 7;
+    var end = addYmd(today, -back);
+    return { weekStart: addYmd(end, -6), weekEnd: end };
+  }
   function wKeyLabel(p, w) {
-    var cur = allowedPeriods(new Date())[0].weekStart;
-    var off = /^\d{4}-\d{2}-\d{2}$/.test(p.weekStart || "") ? Math.round((Date.parse(cur + "T12:00:00Z") - Date.parse(p.weekStart + "T12:00:00Z")) / (7 * 86400000)) : 0;
-    if (off === 1) return w.keys.last;
-    if (off === 2) return w.keys.previous;
-    if (off === 3) return w.keys.older;
-    if (off > 3) return w.weeksAgo.replace("{n}", off);
+    var k = labelWeeksAgo(p.weekEnd);
+    if (k === 0) return w.keys.current;
+    if (k === 1) return w.keys.last;
+    if (k === 2) return w.keys.previous;
+    if (k === 3) return w.keys.older;
+    if (k > 3) return w.weeksAgo.replace("{n}", k);
     return w.keys[p.key] || p.key;
   }
   function shortRange(a, b, loc) {
@@ -684,7 +699,8 @@
     return f(a) + "\u2013" + f(b);
   }
   function thisWeekNoteHtml(w, loc) {
-    var cp = currentPeriod && currentPeriod.weekStart ? currentPeriod : allowedPeriods(new Date())[0];
+    var cp = currentPeriod && currentPeriod.weekStart && labelWeeksAgo(currentPeriod.weekEnd) === 0 ? currentPeriod : notePeriod();
+    if ((state.periods || []).some(function (p) { return p.weekStart === cp.weekStart && p.status === "available"; })) return "";   // that period is already released: no "not out yet" note
     return '<p class="pw-thisweek" role="note">' + esc(w.thisWeekNote.replace("{r}", shortRange(cp.weekStart, cp.weekEnd, loc))) + "</p>";
   }
   function latestReleasedKey(periods) {

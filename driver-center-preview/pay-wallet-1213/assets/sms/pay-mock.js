@@ -70,12 +70,12 @@
       return { ok: true, verified: true, driver: name, currentPeriod: cur, periods: [
         { key: "last", weekStart: P[1].weekStart, weekEnd: P[1].weekEnd, payDate: P[1].payDate, status: "available",
           bill: { totalDelivered: "250", secondStop: "40", penalty: "10.00", netPay: "380.50", paymentStatus: "", firstStop: "210", formula: { first: 210, second: 40, adjustments: [] }, releasedOn: P[1].payDate, expectedDeposit: depAfter(P[1].payDate) } },
-        Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb }),
+        Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb, payDate: P[2].payDate }),
         Object.assign(per("older", w3), { status: "available", bill: bill(160, 20, "255.00", addD(w3, 13), "Processed") })
       ] };
     }
     return { ok: true, verified: true, driver: name, currentPeriod: cur, periods: [
-      Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb }),
+      Object.assign(per("previous", P[2].weekStart), { status: "available", bill: pb, payDate: P[2].payDate }),
       Object.assign(per("older", w3), { status: "available", bill: bill(160, 20, "255.00", addD(w3, 13), "Processed") }),
       Object.assign(per("p" + w4, w4), { status: "available", bill: bill(140, 10, "231.00", addD(w4, 13), "Processed") })
     ] };
